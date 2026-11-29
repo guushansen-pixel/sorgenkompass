@@ -1,48 +1,72 @@
 package __PACKAGE__;
 
+import android.Manifest;
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.media.AudioAttributes;
+import android.os.Build;
+import android.os.Bundle;
+import android.speech.RecognitionListener;
 import android.speech.RecognizerIntent;
+import android.speech.SpeechRecognizer;
 import android.speech.tts.TextToSpeech;
 import android.speech.tts.UtteranceProgressListener;
+import android.speech.tts.Voice;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebView;
 
+import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.util.ArrayList;
 import java.util.Locale;
+import java.util.Set;
 
 /**
  * Sprach-Bruecke, aus der Web-App erreichbar als window.SkAndroid.
  *
  * Warum nativ: Im Android-WebView fehlen sowohl window.speechSynthesis als
- * auch die Spracherkennung (webkitSpeechRecognition). Beides laeuft nur im
- * Chrome-Browser, nicht im WebView.
+ * auch die Spracherkennung (webkitSpeechRecognition).
  *
- * speak(text, id) / stopSpeaking(): Vorlesen mit der Stimme des Geraets
- *   (Deutsch). Ende kommt ueber window.skVoice(id, 'spoken'|'error', '').
- *   speak liefert false, solange die Stimme noch startet; die Web-App
- *   versucht es dann kurz darauf erneut. Braucht den <queries>-Eintrag fuer
- *   TTS_SERVICE im Manifest (build.ps1).
- * listen(id): startet die Spracheingabe des Systems (RecognizerIntent, der
- *   Google-Dialog hoert selbst zu und endet nach einer Pause). Ergebnis kommt
- *   ueber window.skVoice(id, 'heard'|'none'|'unavailable', text). Dafuer
- *   braucht die App keine Mikrofon-Berechtigung, die hat der Sprachdienst.
+ * Vorlesen: speak(text, id) / stopSpeaking(). Ende ueber
+ *   window.skVoice(id, 'spoken'|'error', ''). speak liefert false, solange die
+ *   Stimme noch startet; die Web-App versucht es dann kurz darauf erneut.
+ *   voices() listet die deutschen Stimmen (JSON), setVoice(name, rate, pitch)
+ *   waehlt eine. Ohne Wahl nimmt die Bruecke die beste installierte Stimme
+ *   (Qualitaet, offline bevorzugt) statt der Standardstimme des Geraets.
  *
- * Die Bruecke ist unbedenklich, weil der WebView nur das eigene gebuendelte
- * Asset laedt. Quelle liegt in sorgen-kompass\android-src, build.ps1 kopiert
- * sie mit dem echten Paketnamen ins generierte Projekt.
+ * Zuhoeren: listen(id, prompt). Seit v1.1 ueber SpeechRecognizer direkt, ohne
+ *   Google-Dialog: kein Fenster, Zwischenergebnisse kommen live als
+ *   skVoice(id, 'partial', text), das Ende als skVoice(id, 'heard'|'none'|
+ *   'unavailable', text, alternativen[]). Ein Aufruf hoert EIN Stueck (bis zur
+ *   naechsten Pause); laengere Antworten setzt die Web-App aus mehreren
+ *   Stuecken zusammen. Braucht RECORD_AUDIO. Verweigert der Nutzer das oder
+ *   fehlt der Dienst, faellt die Bruecke auf den alten Google-Dialog
+ *   (RecognizerIntent, braucht keine Berechtigung) zurueck.
+ *
+ * Unbedenklich, weil der WebView nur das eigene gebuendelte Asset laedt.
+ * Quelle liegt in sorgen-kompass\android-src, build.ps1 kopiert sie mit dem
+ * echten Paketnamen ins generierte Projekt.
  */
 public class VoiceBridge {
     static final int REQ_SPEECH = 4861;
+    static final int REQ_MIC = 4862;
 
     private final Activity activity;
     private final WebView webView;
     private TextToSpeech tts = null;
     private volatile boolean ttsReady = false;
+    private String wantVoice = "";
+    private float wantRate = 1.0f, wantPitch = 1.0f;
+
+    private SpeechRecognizer rec = null;
     private int listenId = 0;
+    private String pendingPrompt = null;
+    private int pendingId = 0;
+    private boolean micDenied = false;
+    private String lastPartial = "";
 
     VoiceBridge(Activity activity, WebView webView) {
         this.activity = activity;
@@ -50,8 +74,9 @@ public class VoiceBridge {
         activity.runOnUiThread(this::initTts);
     }
 
-    private void emit(int id, String kind, String text) {
-        final String call = "window.skVoice && window.skVoice(" + id + ",'" + kind + "'," + JSONObject.quote(text == null ? "" : text) + ")";
+    private void emit(int id, String kind, String text, JSONArray alts) {
+        final String call = "window.skVoice && window.skVoice(" + id + ",'" + kind + "',"
+                + JSONObject.quote(text == null ? "" : text) + "," + (alts == null ? "[]" : alts.toString()) + ")";
         webView.post(() -> webView.evaluateJavascript(call, null));
     }
 
@@ -63,6 +88,9 @@ public class VoiceBridge {
             if (status != TextToSpeech.SUCCESS || tts == null) return;
             int r = tts.setLanguage(Locale.GERMANY);
             if (r == TextToSpeech.LANG_MISSING_DATA || r == TextToSpeech.LANG_NOT_SUPPORTED) return;
+            tts.setAudioAttributes(new AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_ASSISTANT)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build());
             tts.setOnUtteranceProgressListener(new UtteranceProgressListener() {
                 @Override public void onStart(String utteranceId) { }
                 @Override public void onDone(String utteranceId) { ttsEvent(utteranceId, "spoken"); }
@@ -70,12 +98,48 @@ public class VoiceBridge {
                 @Override public void onError(String utteranceId) { ttsEvent(utteranceId, "error"); }
                 @Override public void onError(String utteranceId, int errorCode) { ttsEvent(utteranceId, "error"); }
             });
+            applyVoice();
             ttsReady = true;
         });
     }
 
+    private static boolean usable(Voice v) {
+        if (v == null || v.getLocale() == null || !"de".equals(v.getLocale().getLanguage())) return false;
+        Set<String> f = v.getFeatures();
+        return f == null || !f.contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED);
+    }
+
+    /** Beste deutsche Stimme: hoechste Qualitaet, offline vor online, de-DE vor de-AT/CH. */
+    private Voice bestVoice() {
+        Voice best = null; int bestScore = Integer.MIN_VALUE;
+        Set<Voice> all = null;
+        try { all = tts.getVoices(); } catch (Exception e) { /* manche Engines werfen */ }
+        if (all == null) return null;
+        for (Voice v : all) {
+            if (!usable(v)) continue;
+            int s = v.getQuality() * 10 - v.getLatency();
+            if (!v.isNetworkConnectionRequired()) s += 1000;
+            if ("DE".equals(v.getLocale().getCountry())) s += 500;
+            if (s > bestScore) { bestScore = s; best = v; }
+        }
+        return best;
+    }
+
+    private void applyVoice() {
+        if (tts == null) return;
+        Voice pick = null;
+        try {
+            if (wantVoice.length() > 0 && tts.getVoices() != null)
+                for (Voice v : tts.getVoices()) if (wantVoice.equals(v.getName()) && usable(v)) { pick = v; break; }
+        } catch (Exception e) { /* egal, dann automatisch */ }
+        if (pick == null) pick = bestVoice();
+        if (pick != null) tts.setVoice(pick);
+        tts.setSpeechRate(wantRate);
+        tts.setPitch(wantPitch);
+    }
+
     private void ttsEvent(String utteranceId, String kind) {
-        try { emit(Integer.parseInt(utteranceId), kind, ""); } catch (Exception e) { /* fremde Kennung */ }
+        try { emit(Integer.parseInt(utteranceId), kind, "", null); } catch (Exception e) { /* fremde Kennung */ }
     }
 
     @JavascriptInterface
@@ -99,43 +163,162 @@ public class VoiceBridge {
         activity.runOnUiThread(() -> { if (tts != null) tts.stop(); });
     }
 
+    /** Deutsche Stimmen als JSON: [{name, quality, net, cur}], leer solange die Stimme startet. */
+    @JavascriptInterface
+    public String voices() {
+        JSONArray a = new JSONArray();
+        if (tts == null || !ttsReady) return a.toString();
+        try {
+            Voice cur = tts.getVoice();
+            for (Voice v : tts.getVoices()) {
+                if (!usable(v)) continue;
+                JSONObject o = new JSONObject();
+                o.put("name", v.getName());
+                o.put("loc", v.getLocale().toLanguageTag());
+                o.put("quality", v.getQuality());
+                o.put("net", v.isNetworkConnectionRequired());
+                o.put("cur", cur != null && cur.getName().equals(v.getName()));
+                a.put(o);
+            }
+        } catch (Exception e) { /* leer zurueck */ }
+        return a.toString();
+    }
+
+    /** name "" = automatisch die beste. rate/pitch 1.0 = normal. */
+    @JavascriptInterface
+    public void setVoice(final String name, final float rate, final float pitch) {
+        wantVoice = name == null ? "" : name;
+        wantRate = rate > 0.3f && rate < 3f ? rate : 1f;
+        wantPitch = pitch > 0.3f && pitch < 3f ? pitch : 1f;
+        activity.runOnUiThread(this::applyVoice);
+    }
+
     // ---- Zuhoeren -----------------------------------------------------
+
+    private boolean hasMic() {
+        return Build.VERSION.SDK_INT < 23
+                || activity.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED;
+    }
+
+    @JavascriptInterface
+    public boolean micReady() { return hasMic(); }
 
     @JavascriptInterface
     public void listen(final int id, final String prompt) {
         activity.runOnUiThread(() -> {
             listenId = id;
-            Intent i = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
-            i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
-            i.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "de-DE");
-            i.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1);
-            if (prompt != null && prompt.length() > 0) i.putExtra(RecognizerIntent.EXTRA_PROMPT, prompt);
-            // Laengere Pausen beim Nachdenken erlauben (nicht jeder Dienst beachtet das).
-            i.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 2500L);
-            i.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 2500L);
-            try {
-                activity.startActivityForResult(i, REQ_SPEECH);
-            } catch (ActivityNotFoundException e) {
-                emit(id, "unavailable", "");
+            boolean service = SpeechRecognizer.isRecognitionAvailable(activity);
+            if (service && hasMic()) { startRecognizer(id); return; }
+            if (service && !micDenied && Build.VERSION.SDK_INT >= 23) {
+                pendingId = id; pendingPrompt = prompt == null ? "" : prompt;
+                activity.requestPermissions(new String[] { Manifest.permission.RECORD_AUDIO }, REQ_MIC);
+                return;
             }
+            startDialog(id, prompt);
         });
+    }
+
+    @JavascriptInterface
+    public void stopListening() {
+        activity.runOnUiThread(() -> { if (rec != null) { try { rec.cancel(); } catch (Exception e) { } } });
+    }
+
+    private void startRecognizer(final int id) {
+        if (rec == null) {
+            rec = SpeechRecognizer.createSpeechRecognizer(activity);
+            rec.setRecognitionListener(new RecognitionListener() {
+                @Override public void onReadyForSpeech(Bundle b) { }
+                @Override public void onBeginningOfSpeech() { }
+                @Override public void onRmsChanged(float v) { }
+                @Override public void onBufferReceived(byte[] b) { }
+                @Override public void onEndOfSpeech() { }
+                @Override public void onEvent(int t, Bundle b) { }
+                @Override public void onPartialResults(Bundle b) {
+                    ArrayList<String> r = b.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
+                    if (r != null && !r.isEmpty() && r.get(0) != null && r.get(0).length() > 0) {
+                        lastPartial = r.get(0);
+                        emit(listenId, "partial", lastPartial, null);
+                    }
+                }
+                @Override public void onResults(Bundle b) {
+                    ArrayList<String> r = b.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
+                    JSONArray alts = new JSONArray();
+                    if (r != null) for (String s : r) if (s != null && s.length() > 0) alts.put(s);
+                    String text = alts.length() > 0 ? alts.optString(0) : lastPartial;
+                    emit(listenId, text.length() > 0 ? "heard" : "none", text, alts);
+                }
+                @Override public void onError(int err) {
+                    if (err == SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS) { emit(listenId, "unavailable", "", null); return; }
+                    // Bei einer Pause mitten im Satz liefert mancher Dienst NO_MATCH, obwohl
+                    // es Zwischenergebnisse gab: die dann als Antwort nehmen.
+                    if (lastPartial.length() > 0) { emit(listenId, "heard", lastPartial, null); return; }
+                    emit(listenId, "none", "", null);
+                }
+            });
+        }
+        lastPartial = "";
+        Intent i = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+        i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+        i.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "de-DE");
+        i.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 5);
+        i.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true);
+        i.putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, activity.getPackageName());
+        // Laengere Denkpausen erlauben, wo der Dienst es beachtet. Wo nicht, setzt
+        // die Web-App die Stuecke zusammen.
+        i.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 3500L);
+        i.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 3500L);
+        try {
+            rec.startListening(i);
+        } catch (Exception e) {
+            emit(id, "none", "", null);
+        }
+    }
+
+    /** Rueckfall: Google-Dialog, braucht keine Mikrofon-Berechtigung. */
+    private void startDialog(int id, String prompt) {
+        Intent i = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+        i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+        i.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "de-DE");
+        i.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 5);
+        if (prompt != null && prompt.length() > 0) i.putExtra(RecognizerIntent.EXTRA_PROMPT, prompt);
+        i.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 3500L);
+        i.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 3500L);
+        try {
+            activity.startActivityForResult(i, REQ_SPEECH);
+        } catch (ActivityNotFoundException e) {
+            emit(id, "unavailable", "", null);
+        }
+    }
+
+    /** Aus MainActivity.onRequestPermissionsResult. */
+    boolean onPermission(int requestCode, int[] grantResults) {
+        if (requestCode != REQ_MIC) return false;
+        boolean ok = grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED;
+        if (!ok) micDenied = true;
+        if (pendingPrompt != null) {
+            int id = pendingId; String p = pendingPrompt; pendingPrompt = null;
+            if (ok) startRecognizer(id); else startDialog(id, p);
+        }
+        return true;
     }
 
     /** Aus MainActivity.onActivityResult. */
     boolean onResult(int requestCode, int resultCode, Intent data) {
         if (requestCode != REQ_SPEECH) return false;
-        String text = "";
+        JSONArray alts = new JSONArray();
         if (resultCode == Activity.RESULT_OK && data != null) {
             ArrayList<String> r = data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);
-            if (r != null && !r.isEmpty() && r.get(0) != null) text = r.get(0);
+            if (r != null) for (String s : r) if (s != null && s.length() > 0) alts.put(s);
         }
-        emit(listenId, text.length() > 0 ? "heard" : "none", text);
+        String text = alts.length() > 0 ? alts.optString(0) : "";
+        emit(listenId, text.length() > 0 ? "heard" : "none", text, alts);
         return true;
     }
 
     /** Aus MainActivity.onDestroy. */
     void shutdown() {
         ttsReady = false;
+        if (rec != null) { try { rec.destroy(); } catch (Exception e) { } rec = null; }
         if (tts != null) {
             tts.stop();
             tts.shutdown();

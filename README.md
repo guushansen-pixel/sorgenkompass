@@ -27,25 +27,38 @@ vergleicht die geschätzte Wahrscheinlichkeit mit dem, was eingetreten ist.
 
 ## Sprache
 
-- 🎤 neben jedem Textfeld: diktieren, wird angehängt.
+- 🎤 neben jedem Textfeld: diktieren, wird angehängt. Hört über Pausen
+  hinweg weiter, bis es einige Sekunden still bleibt, "fertig" kommt oder ■
+  getippt wird.
 - 🔊 Vorlesen: liest Schritt, Erklärung und Fragen vor.
 - **Fahrmodus** (Startseite "Per Sprache" oder 🎙 im Schritt): liest jede
-  Frage vor, hört zu, trägt ein und geht selbst weiter. Versteht Zahlen
-  ("sieben", "siebzig Prozent", "fünfundsiebzig"), Ja/Nein, Termine
-  ("morgen", "Freitag", "in drei Tagen"), Optionen per Stichwort und Auswahl
-  per Nummer. Befehle als ganze Antwort: "weiter"/"überspringen",
-  "nochmal", "stopp". Schon Ausgefülltes wird übersprungen; Stress vorher
-  und nachher fragt er immer. Ohne Antwort fragt er einmal nach, dann geht er
-  weiter.
-- Von der Startseite aus fragt er zuerst, worum es geht (Entscheidung,
-  Sorge, Gedanke, zu viel, Notiz) und startet die passende Übung.
+  Frage vor, hört zu, trägt ein und geht selbst weiter. Freie Antworten
+  dürfen Denkpausen haben: Nach jeder Pause hört er weiter zu und setzt die
+  Stücke zusammen, bis "fertig" ("das war's"), ein paar Sekunden Stille oder
+  "weiter" kommt. Versteht Zahlen ("sieben", "siebzig Prozent",
+  "fünfundsiebzig"), Ja/Nein, Termine ("morgen", "Freitag", "in drei
+  Tagen"), Optionen per Stichwort und Auswahl per Nummer; dabei probiert er
+  auch die Alternativ-Erkennungen des Sprachdienstes. Befehle als kurze
+  ganze Antwort, Füllwörter egal: "weiter"/"überspringen", "nochmal",
+  "stopp". Schon Ausgefülltes wird übersprungen; Stress vorher und nachher
+  fragt er immer. Ohne Antwort fragt er einmal nach, dann geht er weiter.
+- Erklärungen im Fahrmodus: "Kurz" (Standard, je Schritt ein Satz fürs
+  Auto, Feld `vi` in `TYPES`), "Ausführlich" (ganze Erklärung) oder "Nur
+  Überschrift".
+- Einstellungen → Sprache: Stimme (installierte deutsche Stimmen, Standard
+  "Automatisch" = beste Qualität, offline bevorzugt), Tempo, Probe hören.
+- Von der Startseite aus fragt er zuerst, worum es geht (Sorge,
+  Entscheidung, Gedanke, zu viel, Notiz) und startet die passende Übung.
 
 Technik: Auf dem Handy `window.SkAndroid` (`android-src/VoiceBridge.java`):
-`speak/stopSpeaking` über TextToSpeech (Deutsch), `listen` über
-`RecognizerIntent` (Google-Sprachdialog, braucht keine Mikrofon-
-Berechtigung der App, meist aber Internet). Ergebnisse kommen über
-`window.skVoice(id, kind, text)`. `build.ps1` trägt `<queries>` für
-`TTS_SERVICE` und `RECOGNIZE_SPEECH` ins Manifest ein.
+`speak/stopSpeaking/voices/setVoice` über TextToSpeech (Deutsch, Audio als
+Assistent). `listen/stopListening` seit v1.1 über `SpeechRecognizer` ohne
+Google-Dialog (braucht `RECORD_AUDIO`, fragt beim ersten Zuhören). Ein
+`listen` hört ein Stück bis zur nächsten Pause; Zwischenstände kommen als
+`skVoice(id, 'partial', text)`, das Ende als `skVoice(id, kind, text, alts)`.
+Wird das Mikrofon verweigert oder fehlt der Dienst, nimmt die Brücke den
+alten Google-Dialog (`RecognizerIntent`). `build.ps1` trägt Berechtigung und
+`<queries>` (TTS_SERVICE, RECOGNIZE_SPEECH, RecognitionService) ein.
 
 ## Export für den Health-OS-Chat
 

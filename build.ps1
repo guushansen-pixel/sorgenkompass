@@ -11,8 +11,9 @@
       echten Paketnamen kopiert und als window.SkAndroid registriert.
     - Manifest: <queries> fuer TTS_SERVICE und RECOGNIZE_SPEECH, sonst findet
       Android ab targetSdk 30 keine Stimme bzw. keinen Sprachdienst.
-    - Keine Internet-Berechtigung, keine Mikrofon-Berechtigung (die hat der
-      Sprachdienst des Systems).
+    - Manifest: RECORD_AUDIO (seit v1.1 hoert die App selbst zu, ohne
+      Google-Dialog) und <queries> fuer RecognitionService.
+    - Keine Internet-Berechtigung.
 
     Mit -Release landet die signierte APK zusaetzlich als
     dist\sorgenkompass-<Version>.apk (aeltere dist-APKs werden entfernt).
@@ -70,10 +71,18 @@ $manifest = Replace-Once $manifest '    <application' @'
         <intent>
             <action android:name="android.speech.action.RECOGNIZE_SPEECH" />
         </intent>
+        <intent>
+            <action android:name="android.speech.RecognitionService" />
+        </intent>
     </queries>
 
     <application
 '@.TrimEnd() 'application-Tag'
+# Mikrofon fuer die Spracheingabe ohne Google-Dialog (SpeechRecognizer, seit v1.1).
+$manifest = Replace-Once $manifest '<uses-permission android:name="android.permission.VIBRATE" />' @'
+<uses-permission android:name="android.permission.VIBRATE" />
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+'@.TrimEnd() 'VIBRATE-Berechtigung'
 Write-TextNoBom -Path $manifestPath -Content $manifest
 
 # --- VoiceBridge.java --------------------------------------------------------
@@ -102,6 +111,12 @@ $java = Replace-Once $java '    /** Haelt lokale Seiten im WebView' @'
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
         if (voiceBridge != null) voiceBridge.onResult(requestCode, resultCode, data);
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (voiceBridge != null) voiceBridge.onPermission(requestCode, grantResults);
     }
 
     // Stimme der Sprachausgabe wieder freigeben.

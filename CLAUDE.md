@@ -40,12 +40,28 @@ cd "D:\claude code projects\sorgen-kompass"
 - Health-OS-Export ist **standardmäßig aus** (Daniels Wunsch) und schickt
   Freitext nur, wenn "Stichworte mitschicken" angekreuzt ist.
 - Spracheingabe: `window.SkAndroid` aus `android-src/VoiceBridge.java`
-  (RecognizerIntent + TextToSpeech), im Browser Web Speech API. Im WebView
+  (SpeechRecognizer ohne Dialog, Rückfall RecognizerIntent; TextToSpeech mit
+  Stimmwahl), im Browser Web Speech API. Ein `listen` = ein Stück bis zur
+  Pause; lange Antworten setzt `longAnswer`/`dictate` zusammen. Tests mit
+  `SK_FAKE_VOICE` hören nur mit `SK_FAKE_CONT` weiter (`skDriveLongTest`).
+- Jeder Schritt mit Erklärung braucht `vi` (ein Satz fürs Auto), Selbsttest
+  prüft das. Im WebView
   gibt es weder `speechSynthesis` noch `webkitSpeechRecognition`.
 - Alles Eingetippte durch `esc()`. Kein `confirm()`/`alert()`: eigene
   Dialoge über `openModal`.
 
 ## Aktueller Stand
+
+v1.1 (code 2, 2026-11-29): Feinschliff nach Daniels erstem Test im Auto
+(v1.0 "ok", aber Sprache schwergängig: schnitt ab, verstand Befehle
+schlecht, Stimme unnatürlich; Optik). Zuhören ohne Google-Dialog mit
+Denkpausen, robustere Befehle, Stimmwahl/Tempo, kurze Erklärungen im
+Fahrmodus, neue Optik. Selbsttest 31/31, `skDriveTest` und
+`skDriveLongTest` grün; Release-APK in `dist/`. **Am Gerät ungetestet**:
+Mikrofon-Abfrage, Weiterhören nach Pausen (wie lang die Stille bis zum
+Ende wirklich ist, entscheidet der Google-Dienst), Stimmenliste.
+
+Davor:
 
 v1.0 (code 1, 2026-11-25): vier Übungen, Sorgenzeit, Rückblick mit Quote und
 Kalibrierung (geschätzt vs. eingetreten), Verlauf, Auswertung, Sicherung,

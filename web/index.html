@@ -7,72 +7,98 @@
 <style>
 :root {
   --sat: env(safe-area-inset-top, 0px); --sab: env(safe-area-inset-bottom, 0px);
-  --bg: #12171E; --card: #1B222C; --line: #2A3441; --txt: #E8EDF2; --muted: #93A0AF;
-  --acc: #7FA7E8; --acc2: #3FB6A8; --good: #4CC38A; --bad: #E5674F; --warn: #E0A93B;
+  --bg: #10151C; --bg2: #141B24; --card: #19212B; --card2: #1F2935; --line: #29333F; --line2: #344150;
+  --txt: #EAEFF4; --soft: #C3CDD8; --muted: #8E9BAA;
+  --acc: #86AEEC; --acc-ink: #0B1626; --acc-bg: rgba(134,174,236,.12);
+  --acc2: #45BBAD; --acc2-bg: rgba(69,187,173,.12);
+  --good: #4CC38A; --bad: #E8735C; --warn: #E3AE45; --warn-bg: rgba(227,174,69,.10);
+  --r: 16px;
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-html, body { margin: 0; min-height: 100%; background: var(--bg); color: var(--txt);
-  font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
-#app { max-width: 560px; margin: 0 auto; padding: calc(var(--sat) + 8px) 14px calc(var(--sab) + 28px); }
-header { display: flex; align-items: center; gap: 8px; height: 48px; }
-header h1 { font-size: 20px; margin: 0; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#back { background: none; border: 0; color: var(--txt); font-size: 30px; line-height: 1; padding: 0 12px 4px 0; }
-.card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; margin: 10px 0; }
-.card h2 { font-size: 13px; margin: 0 0 8px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
-.card.hi { border-color: var(--warn); } .card.acc { border-color: var(--acc); }
-.muted { color: var(--muted); } .small { font-size: 13px; } .good { color: var(--good); } .bad { color: var(--bad); } .warn { color: var(--warn); }
-.big { font-size: 26px; font-weight: 700; }
-.intro { color: #C5CFDA; font-size: 15px; margin: 4px 0 6px; }
-button { font: inherit; color: var(--txt); background: #26303D; border: 1px solid var(--line); border-radius: 11px; padding: 10px 12px; }
-button.primary { background: var(--acc); border-color: var(--acc); color: #0B1626; font-weight: 700; }
-button.block { display: block; width: 100%; margin-top: 8px; }
+html, body { margin: 0; min-height: 100%; color: var(--txt);
+  background: var(--bg) radial-gradient(120% 60% at 50% -10%, #1B2738 0%, var(--bg) 60%) no-repeat;
+  font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+#app { max-width: 560px; margin: 0 auto; padding: calc(var(--sat) + 6px) 16px calc(var(--sab) + 32px); }
+header { display: flex; align-items: center; gap: 6px; height: 56px; }
+header h1 { font-size: 21px; margin: 0; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: -.01em; display: flex; align-items: center; gap: 10px; }
+header h1 svg { flex: 0 0 auto; width: 26px; height: 26px; }
+#back { background: none; border: 0; color: var(--txt); font-size: 32px; line-height: 1; padding: 0 12px 4px 2px; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: 14px 16px; margin: 12px 0; box-shadow: 0 6px 18px rgba(0,0,0,.18); }
+.card h2 { font-size: 12px; margin: 0 0 10px; color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: .08em; }
+.card.hi { border-color: rgba(227,174,69,.55); background: linear-gradient(var(--warn-bg), var(--warn-bg)), var(--card); }
+.card.acc { border-color: var(--line2); }
+.muted { color: var(--muted); } .small { font-size: 13.5px; } .good { color: var(--good); } .bad { color: var(--bad); } .warn { color: var(--warn); }
+.big { font-size: 28px; font-weight: 700; }
+.intro { color: var(--soft); font-size: 15px; margin: 6px 0 10px; padding: 10px 12px; border-left: 3px solid var(--acc2); background: var(--acc2-bg); border-radius: 0 10px 10px 0; }
+button { font: inherit; color: var(--txt); background: var(--card2); border: 1px solid var(--line); border-radius: 12px; padding: 11px 13px; cursor: pointer; transition: transform .08s, background .15s; }
+button:active { transform: scale(.98); }
+button.primary { background: var(--acc); border-color: var(--acc); color: var(--acc-ink); font-weight: 700; }
+button.block { display: block; width: 100%; margin-top: 10px; }
 button.ghost { background: none; } button.danger { color: var(--bad); }
-button.small { font-size: 13px; padding: 6px 10px; }
-button.go { display: block; width: 100%; text-align: left; margin-top: 8px; padding: 12px 14px; }
-button.go b { display: block; font-size: 16px; } button.go span { display: block; font-size: 13px; color: var(--muted); }
-.chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.chip { font-size: 14px; padding: 8px 11px; }
-.chip.on { background: var(--acc); border-color: var(--acc); color: #0B1626; font-weight: 600; }
+button.small { font-size: 13.5px; padding: 7px 11px; }
+button.go { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; margin-top: 8px; padding: 12px 14px; }
+button.go .ic { flex: 0 0 auto; width: 38px; height: 38px; border-radius: 11px; display: grid; place-items: center; font-size: 19px; background: var(--acc-bg); }
+button.go .tx { flex: 1; min-width: 0; }
+button.go b { display: block; font-size: 16px; line-height: 1.3; } button.go span.s { display: block; font-size: 13px; color: var(--muted); margin-top: 1px; }
+button.go::after { content: '\203A'; color: var(--muted); font-size: 22px; line-height: 1; }
+button.go.voice { background: linear-gradient(135deg, rgba(69,187,173,.20), rgba(134,174,236,.14)); border-color: rgba(69,187,173,.55); margin-top: 0; }
+button.go.voice .ic { background: var(--acc2); color: #06201C; }
+.chips { display: flex; flex-wrap: wrap; gap: 7px; }
+.chip { font-size: 14px; padding: 8px 13px; border-radius: 999px; }
+.chip.on { background: var(--acc); border-color: var(--acc); color: var(--acc-ink); font-weight: 650; }
 .row { display: flex; gap: 8px; align-items: center; } .row > .grow { flex: 1; min-width: 0; }
-.item { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-top: 1px solid var(--line); }
+.tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
+.tiles button { display: flex; align-items: center; gap: 10px; padding: 13px 14px; border-radius: 14px; text-align: left; }
+.tiles button i { font-style: normal; font-size: 19px; }
+.tiles button span { font-size: 14.5px; font-weight: 600; }
+.item { display: flex; align-items: center; gap: 12px; padding: 11px 0; border-top: 1px solid var(--line); }
 .item:first-of-type { border-top: 0; } .item > .grow { flex: 1; min-width: 0; }
 .item.tap { cursor: pointer; }
-.tag { font-size: 11px; padding: 2px 7px; border-radius: 8px; background: #26303D; color: var(--muted); white-space: nowrap; }
+.tag { font-size: 11px; padding: 2px 8px; border-radius: 999px; background: var(--card2); color: var(--muted); white-space: nowrap; }
 .tag.good { color: var(--good); } .tag.warn { color: var(--warn); } .tag.bad { color: var(--bad); }
-label.f { display: block; margin: 12px 0 4px; font-size: 14px; color: var(--muted); }
-label.f b { color: var(--txt); }
-label.c { display: flex; align-items: center; gap: 10px; margin-top: 12px; }
-label.c input { width: 22px; height: 22px; flex: 0 0 auto; }
-input[type=text], input[type=date], input[type=time], textarea { font: inherit; color: var(--txt); background: #0E1319; border: 1px solid var(--line); border-radius: 10px; padding: 9px 10px; width: 100%; }
-input[type=date], input[type=time] { color-scheme: dark; }
-textarea { min-height: 70px; resize: vertical; }
-input[type=range] { width: 100%; accent-color: var(--acc); height: 30px; }
-.sub { border: 1px solid var(--line); border-radius: 12px; padding: 4px 10px 10px; margin-top: 10px; background: #161C24; }
-.sub .head { display: flex; justify-content: space-between; align-items: center; margin-top: 6px; font-size: 13px; color: var(--muted); }
-.steps { display: flex; gap: 4px; margin: 2px 0 8px; } .steps i { flex: 1; height: 4px; border-radius: 2px; background: var(--line); } .steps i.on { background: var(--acc); }
-.nav { display: flex; gap: 8px; margin-top: 16px; } .nav button { flex: 1; }
-.kv { margin: 10px 0 0; } .kv .k { font-size: 13px; color: var(--muted); } .kv .v { white-space: pre-wrap; word-wrap: break-word; }
-.meter { height: 8px; background: #0E1319; border-radius: 4px; overflow: hidden; margin: 6px 0; display: flex; }
+label.f { display: block; margin: 16px 0 6px; font-size: 14.5px; color: var(--soft); font-weight: 500; }
+label.f b { color: var(--acc); font-weight: 700; margin-left: 4px; }
+label.c { display: flex; align-items: center; gap: 12px; margin-top: 14px; }
+label.c input { width: 22px; height: 22px; flex: 0 0 auto; accent-color: var(--acc2); }
+input[type=text], input[type=date], input[type=time], textarea, select { font: inherit; color: var(--txt); background: #0D1218; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; width: 100%; outline: none; transition: border-color .15s; }
+input:focus, textarea:focus, select:focus { border-color: var(--acc); }
+input[type=date], input[type=time], select { color-scheme: dark; }
+textarea { min-height: 84px; resize: vertical; }
+input[type=range] { width: 100%; accent-color: var(--acc); height: 32px; }
+.sub { border: 1px solid var(--line); border-radius: 14px; padding: 6px 12px 12px; margin-top: 12px; background: var(--bg2); }
+.sub .head { display: flex; justify-content: space-between; align-items: center; margin-top: 6px; font-size: 13px; color: var(--muted); font-weight: 600; }
+.steps { display: flex; gap: 5px; margin: 4px 0 10px; } .steps i { flex: 1; height: 5px; border-radius: 3px; background: var(--line); } .steps i.on { background: linear-gradient(90deg, var(--acc2), var(--acc)); }
+.nav { display: flex; gap: 10px; margin-top: 18px; position: sticky; bottom: calc(var(--sab) + 10px); z-index: 5; }
+.nav button { flex: 1; padding: 13px; box-shadow: 0 6px 16px rgba(0,0,0,.35); }
+.kv { margin: 12px 0 0; } .kv .k { font-size: 13px; color: var(--muted); } .kv .v { white-space: pre-wrap; word-wrap: break-word; }
+.meter { height: 8px; background: #0D1218; border-radius: 4px; overflow: hidden; margin: 6px 0; display: flex; }
 .meter i { display: block; height: 100%; }
 textarea.mono { height: 140px; font: 12px/1.4 monospace; }
 #modal { position: fixed; inset: 0; z-index: 20; background: rgba(0,0,0,.6); display: flex; align-items: flex-end; justify-content: center; }
 #modal[hidden] { display: none; }
-#modal > div { background: var(--card); width: 100%; max-width: 560px; max-height: 92%; overflow-y: auto; border-radius: 16px 16px 0 0; padding: 16px 16px calc(var(--sab) + 16px); }
-#modal h3 { margin: 0 0 6px; }
-.btns { display: flex; gap: 8px; margin-top: 12px; } .btns button { flex: 1; }
-.foot { margin-top: 18px; font-size: 12px; color: var(--muted); text-align: center; }
-.fw { display: flex; gap: 6px; align-items: flex-start; } .fw > :first-child { flex: 1; min-width: 0; }
-button.mic { flex: 0 0 auto; width: 44px; height: 44px; padding: 0; font-size: 20px; }
-.vbar { display: flex; gap: 8px; margin: 6px 0 4px; } .vbar button { flex: 1; font-size: 14px; padding: 8px; }
+#modal > div { background: var(--card); width: 100%; max-width: 560px; max-height: 92%; overflow-y: auto; border-radius: 20px 20px 0 0; padding: 18px 18px calc(var(--sab) + 18px); border-top: 1px solid var(--line2); }
+#modal h3 { margin: 0 0 8px; }
+.btns { display: flex; gap: 8px; margin-top: 14px; } .btns button { flex: 1; }
+.foot { margin-top: 20px; font-size: 12px; color: var(--muted); text-align: center; line-height: 1.5; }
+.fw { display: flex; gap: 8px; align-items: flex-start; } .fw > :first-child { flex: 1; min-width: 0; }
+button.mic { flex: 0 0 auto; width: 46px; height: 46px; padding: 0; font-size: 18px; border-radius: 50%; }
+button.mic.rec { background: var(--bad); border-color: var(--bad); color: #fff; animation: pulse 1.4s infinite; }
+@keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(232,115,92,.55); } 70% { box-shadow: 0 0 0 12px rgba(232,115,92,0); } 100% { box-shadow: 0 0 0 0 rgba(232,115,92,0); } }
+.vbar { display: flex; gap: 8px; margin: 8px 0 4px; } .vbar button { flex: 1; font-size: 14px; padding: 9px; }
 /* Fahrmodus: grosse Schrift, zwei grosse Knoepfe, sonst nichts */
-#drive { position: fixed; inset: 0; z-index: 15; background: #0B0F14; display: flex; flex-direction: column;
-  padding: calc(var(--sat) + 14px) 18px calc(var(--sab) + 18px); }
+#drive { position: fixed; inset: 0; z-index: 15; background: radial-gradient(90% 50% at 50% 0%, #142233, #090D12 70%); display: flex; flex-direction: column;
+  padding: calc(var(--sat) + 16px) 20px calc(var(--sab) + 20px); }
 #drive[hidden] { display: none; }
-#d-step { color: var(--muted); font-size: 15px; }
-#d-q { flex: 1; display: flex; align-items: center; font-size: 27px; line-height: 1.3; font-weight: 600; overflow: hidden; }
-#d-state { font-size: 18px; color: var(--acc); min-height: 28px; }
-#d-last { font-size: 15px; color: var(--muted); min-height: 44px; max-height: 88px; overflow: hidden; margin: 6px 0 12px; }
-#d-btns { display: flex; gap: 10px; } #d-btns button { flex: 1; height: 84px; font-size: 20px; font-weight: 700; border-radius: 16px; }
+#d-step { color: var(--muted); font-size: 15px; letter-spacing: .02em; }
+#d-q { flex: 1; display: flex; align-items: center; font-size: 28px; line-height: 1.3; font-weight: 650; overflow: hidden; }
+#d-state { display: flex; align-items: center; gap: 12px; font-size: 17px; color: var(--acc); min-height: 44px; }
+#d-state::before { content: ''; flex: 0 0 auto; width: 14px; height: 14px; border-radius: 50%; background: var(--acc); opacity: .5; }
+#drive.listen #d-state { color: var(--acc2); }
+#drive.listen #d-state::before { background: var(--acc2); opacity: 1; animation: pulse2 1.3s infinite; }
+@keyframes pulse2 { 0% { box-shadow: 0 0 0 0 rgba(69,187,173,.7); } 70% { box-shadow: 0 0 0 14px rgba(69,187,173,0); } 100% { box-shadow: 0 0 0 0 rgba(69,187,173,0); } }
+#d-last { font-size: 17px; color: var(--soft); min-height: 52px; max-height: 120px; overflow: hidden; margin: 8px 0 14px; padding: 10px 12px; border-radius: 12px; background: rgba(255,255,255,.04); }
+#d-last:empty { visibility: hidden; }
+#d-btns { display: flex; gap: 12px; } #d-btns button { flex: 1; height: 88px; font-size: 20px; font-weight: 700; border-radius: 18px; }
 #d-stop { background: #3A1D1A; border-color: var(--bad); }
 </style>
 </head>
@@ -83,7 +109,7 @@ button.mic { flex: 0 0 auto; width: 44px; height: 44px; padding: 0; font-size: 2
 </div>
 <div id="drive" hidden>
   <div id="d-step"></div><div id="d-q"></div><div id="d-state"></div><div id="d-last"></div>
-  <div id="d-btns"><button id="d-skip">Überspringen</button><button id="d-stop">Stopp</button></div>
+  <div id="d-btns"><button id="d-skip">Weiter</button><button id="d-stop">Stopp</button></div>
 </div>
 <div id="modal" hidden><div id="modal-in"></div></div>
 
@@ -99,11 +125,12 @@ button.mic { flex: 0 0 auto; width: 44px; height: 44px; padding: 0; font-size: 2
 //         -> Ansichten -> Dialoge -> Selbsttest (skTests, ?debug=1).
 // =====================================================================
 const $ = id => document.getElementById(id);
-const VERSION = '1.0';
+const VERSION = '1.1';
 
 // ---------------------------------------------------------------- Daten
 const KEY = 'sorgenkompass.v1';
-const DEFAULT_CFG = { reviewDays: 14, worryTime: '18:00', exportOn: false, exportTitles: false, driveIntros: true };
+const DEFAULT_CFG = { reviewDays: 14, worryTime: '18:00', exportOn: false, exportTitles: false, driveIntros: true,
+  introMode: 'kurz', voiceName: '', voiceRate: 1 };   // introMode: aus | kurz | voll
 function freshDb() { return { schema: 1, cfg: Object.assign({}, DEFAULT_CFG), entries: [], inbox: [] }; }
 let saveOk = true;
 function loadDb() {
@@ -113,6 +140,7 @@ function loadDb() {
 function normalize(j) {
   const d = freshDb();
   d.cfg = Object.assign(d.cfg, j.cfg || {});
+  if (j.cfg && j.cfg.introMode === undefined && j.cfg.driveIntros === false) d.cfg.introMode = 'aus';   // v1.0-Einstellung übernehmen
   d.entries = (j.entries || []).filter(e => e && e.id && TYPES[e.type]).map(e => Object.assign({ data: {}, done: false }, e));
   d.inbox = (j.inbox || []).filter(x => x && x.id && typeof x.text === 'string');
   return d;
@@ -157,74 +185,74 @@ const ZONES = ['Liegt bei mir', 'Teilweise', 'Nicht beeinflussbar'];
 
 const TYPES = {
   fs: {
-    name: 'Fear Setting', short: 'Fear Setting', review: true,
+    name: 'Fear Setting', short: 'Fear Setting', review: true, ic: '🧭',
     pitch: 'Ich überlege, etwas zu wagen oder zu ändern',
     steps: [
-      { h: 'Worum geht es?', intro: 'Fear Setting nach Tim Ferriss: Statt Ziele schreibst du deine Befürchtungen auf, so genau, dass sie greifbar werden. Hinter einer Entscheidung, die man vor sich herschiebt, steckt oft eine diffuse Angst. Aufgeschrieben ist sie meist kleiner und besser zu lösen.',
+      { h: 'Worum geht es?', vi: 'Wir schreiben deine Befürchtungen so genau auf, dass sie greifbar werden.', intro: 'Fear Setting nach Tim Ferriss: Statt Ziele schreibst du deine Befürchtungen auf, so genau, dass sie greifbar werden. Hinter einer Entscheidung, die man vor sich herschiebt, steckt oft eine diffuse Angst. Aufgeschrieben ist sie meist kleiner und besser zu lösen.',
         fields: [{ k: 'title', t: 'area', label: 'Was überlegst du zu tun, zu ändern oder anzusprechen?' }, S0] },
-      { h: 'Befürchten · Vorbeugen · Reparieren', intro: 'Was könnte schiefgehen, wenn du es tust? Schreib jede Befürchtung einzeln auf. Dann: Was kannst du tun, damit sie gar nicht erst eintritt? Und falls sie doch eintritt: Wie bringst du es wieder in Ordnung, oder wen fragst du um Hilfe?',
+      { h: 'Befürchten · Vorbeugen · Reparieren', vi: 'Für jede Befürchtung: Wie beugst du vor, und wie reparierst du es, falls es doch passiert?', intro: 'Was könnte schiefgehen, wenn du es tust? Schreib jede Befürchtung einzeln auf. Dann: Was kannst du tun, damit sie gar nicht erst eintritt? Und falls sie doch eintritt: Wie bringst du es wieder in Ordnung, oder wen fragst du um Hilfe?',
         fields: [{ k: 'fears', t: 'list', add: 'Befürchtung hinzufügen', more: 'Noch eine Befürchtung?', min: 1, sub: [
           { k: 'fear', t: 'area', label: 'Befürchtung' },
           { k: 'prevent', t: 'area', label: 'Vorbeugen: Was kann ich tun, damit es nicht passiert?' },
           { k: 'repair', t: 'area', label: 'Reparieren: Was tue ich, wenn es doch passiert?' },
           { k: 'sev', t: 'range', label: 'Wie schlimm wäre das?', min: 1, max: 10, step: 1, unit: '/10', nodef: true }] }] },
-      { h: 'Was bringt ein Versuch?', intro: 'Was gewinnst du, wenn es klappt oder auch nur teilweise klappt? Denk an Selbstvertrauen, Erfahrung, Geld, Beziehungen und Gesundheit.',
+      { h: 'Was bringt ein Versuch?', vi: 'Was gewinnst du schon mit einem Teilerfolg?', intro: 'Was gewinnst du, wenn es klappt oder auch nur teilweise klappt? Denk an Selbstvertrauen, Erfahrung, Geld, Beziehungen und Gesundheit.',
         fields: [{ k: 'benefits', t: 'area', label: 'Nutzen eines Versuchs oder Teilerfolgs' },
           { k: 'benefitSize', t: 'range', label: 'Wie groß wäre der Nutzen schon eines Teilerfolgs?', min: 1, max: 10, step: 1, unit: '/10', nodef: true }] },
-      { h: 'Was kostet das Nichtstun?', intro: 'Wenn du es nicht tust und alles so bleibt: Wie sieht dein Leben dann aus? Denk an Gefühl, Geld und Körper. Diese Kosten übersieht man leicht, weil sie sich langsam ansammeln.',
+      { h: 'Was kostet das Nichtstun?', vi: 'Was kostet es dich, wenn alles so bleibt?', intro: 'Wenn du es nicht tust und alles so bleibt: Wie sieht dein Leben dann aus? Denk an Gefühl, Geld und Körper. Diese Kosten übersieht man leicht, weil sie sich langsam ansammeln.',
         fields: [{ k: 'c6', t: 'area', label: 'In 6 Monaten' }, { k: 'c12', t: 'area', label: 'In 1 Jahr' }, { k: 'c36', t: 'area', label: 'In 3 Jahren' }] },
-      { h: 'Entscheiden', intro: 'Leg die drei Seiten nebeneinander: Befürchtungen mit Vorbeugen und Reparieren, den Nutzen eines Versuchs und die Kosten des Nichtstuns.',
+      { h: 'Entscheiden', vi: 'Jetzt entscheidest du.', intro: 'Leg die drei Seiten nebeneinander: Befürchtungen mit Vorbeugen und Reparieren, den Nutzen eines Versuchs und die Kosten des Nichtstuns.',
         fields: [{ k: 'decision', t: 'chips', label: 'Wie entscheidest du dich?', opts: ['Ich mache es', 'Ich teste es im Kleinen', 'Ich warte bewusst', 'Ich lasse es'], vk: [['mache', 'machen', 'tue es', 'ja'], ['test', 'klein', 'probier'], ['warte', 'später', 'abwarten'], ['lasse', 'lass', 'nicht machen', 'nein']], vorder: [1, 2, 3, 0] }, PROB].concat(END) }]
   },
   wf: {
-    name: 'Sorgen-Formel', short: 'Sorgen-Formel', review: true,
+    name: 'Sorgen-Formel', short: 'Sorgen-Formel', review: true, ic: '🌧',
     pitch: 'Ich mache mir Sorgen über etwas',
     steps: [
-      { h: 'Die Sorge', intro: 'Diese Übung folgt Dale Carnegie, der sie vom Ingenieur Willis Carrier übernommen hat. Du siehst dir zuerst den schlimmsten Fall an, nimmst ihn innerlich an und verwendest die frei gewordene Kraft dann darauf, dass es besser ausgeht. So wird aus der Sorge eine Aufgabe.',
+      { h: 'Die Sorge', vi: 'Wir schauen uns den schlimmsten Fall an und machen dann eine Aufgabe daraus.', intro: 'Diese Übung folgt Dale Carnegie, der sie vom Ingenieur Willis Carrier übernommen hat. Du siehst dir zuerst den schlimmsten Fall an, nimmst ihn innerlich an und verwendest die frei gewordene Kraft dann darauf, dass es besser ausgeht. So wird aus der Sorge eine Aufgabe.',
         fields: [{ k: 'title', t: 'area', label: 'Worüber machst du dir Sorgen?' }, S0] },
-      { h: 'Erst die Fakten', intro: 'Viele Sorgen beruhen auf Vermutungen. Trenne, was du sicher weißt, von dem, was du nur annimmst, und schätze ehrlich, wie wahrscheinlich es ist. Die Schätzung kommt im Rückblick wieder.',
+      { h: 'Erst die Fakten', vi: 'Trenn, was du sicher weißt, von dem, was du nur vermutest.', intro: 'Viele Sorgen beruhen auf Vermutungen. Trenne, was du sicher weißt, von dem, was du nur annimmst, und schätze ehrlich, wie wahrscheinlich es ist. Die Schätzung kommt im Rückblick wieder.',
         fields: [{ k: 'facts', t: 'area', label: 'Was weiß ich sicher?' }, { k: 'guess', t: 'area', label: 'Was vermute ich nur?' }, PROB] },
-      { h: 'Der schlimmste Fall', intro: 'Schau ihn dir in Ruhe an. Was wäre realistisch das Schlimmste? Meist ist es unangenehm, aber zu überleben. Wenn du ihn innerlich annimmst, hört das Kreisen oft auf.',
+      { h: 'Der schlimmste Fall', vi: 'Was wäre realistisch das Schlimmste? Meist ist es zu überleben.', intro: 'Schau ihn dir in Ruhe an. Was wäre realistisch das Schlimmste? Meist ist es unangenehm, aber zu überleben. Wenn du ihn innerlich annimmst, hört das Kreisen oft auf.',
         fields: [{ k: 'worst', t: 'area', label: 'Was ist das Schlimmste, das realistisch passieren kann?' },
           { k: 'accept', t: 'check', label: 'Ich kann damit leben, falls es so kommt' },
           { k: 'acceptText', t: 'area', label: 'Falls es so kommt, dann …' }] },
-      { h: 'Besser machen', intro: 'Der schlimmste Fall ist angenommen, der Kopf ist frei. Was kannst du jetzt tun, damit es besser ausgeht als befürchtet?',
+      { h: 'Besser machen', vi: 'Was kannst du tun, damit es besser ausgeht?', intro: 'Der schlimmste Fall ist angenommen, der Kopf ist frei. Was kannst du jetzt tun, damit es besser ausgeht als befürchtet?',
         fields: [{ k: 'improve', t: 'area', label: 'Was kann ich tun, damit es besser ausgeht?' }, { k: 'decision', t: 'text', label: 'Meine Entscheidung' }] },
-      { h: 'Der Sorge eine Grenze setzen', intro: 'Zwei Gedanken von Carnegie: Eine Sorge bekommt nur so viel Zeit und Kraft, wie sie wert ist, wie eine Verkaufsgrenze an der Börse. Und du lebst in Tagesabschnitten: Gestern ist vorbei, morgen kommt erst noch. Was gehört wirklich zu heute?',
+      { h: 'Der Sorge eine Grenze setzen', vi: 'Gib der Sorge eine Grenze, und schau, was wirklich zu heute gehört.', intro: 'Zwei Gedanken von Carnegie: Eine Sorge bekommt nur so viel Zeit und Kraft, wie sie wert ist, wie eine Verkaufsgrenze an der Börse. Und du lebst in Tagesabschnitten: Gestern ist vorbei, morgen kommt erst noch. Was gehört wirklich zu heute?',
         fields: [{ k: 'past', t: 'check', label: 'Es ist schon vorbei und nicht mehr zu ändern. Ich lasse es los.' },
           { k: 'stop', t: 'area', label: 'Was ist mir diese Sorge höchstens wert? Ab wann lasse ich sie los?' },
           { k: 'todayPart', t: 'area', label: 'Was davon gehört zu heute? Der Rest kann warten.' }] },
       { h: 'Abschluss', intro: 'Ein einziger kleiner Schritt reicht, damit aus der Sorge Handlung wird.', fields: END }]
   },
   cc: {
-    name: 'Kontrollkreis', short: 'Kontrollkreis', review: false,
+    name: 'Kontrollkreis', short: 'Kontrollkreis', review: false, ic: '🎯',
     pitch: 'Mir ist alles zu viel auf einmal',
     steps: [
-      { h: 'Was belastet dich?', intro: 'Die Stoiker, etwa Epiktet und Mark Aurel, trennten streng: Manches liegt in unserer Hand, vieles nicht. Sorgen um das, was du nicht beeinflussen kannst, kosten Kraft und ändern nichts.',
+      { h: 'Was belastet dich?', vi: 'Wir trennen, was in deiner Hand liegt und was nicht.', intro: 'Die Stoiker, etwa Epiktet und Mark Aurel, trennten streng: Manches liegt in unserer Hand, vieles nicht. Sorgen um das, was du nicht beeinflussen kannst, kosten Kraft und ändern nichts.',
         fields: [{ k: 'title', t: 'area', label: 'Was belastet dich gerade? Ein Stichwort reicht.' }, S0] },
-      { h: 'Sortieren', intro: 'Schreib alles auf, was dir durch den Kopf geht, und ordne jeden Punkt ein.',
+      { h: 'Sortieren', vi: 'Nenn einen Punkt nach dem anderen und sag, ob er bei dir liegt.', intro: 'Schreib alles auf, was dir durch den Kopf geht, und ordne jeden Punkt ein.',
         fields: [{ k: 'items', t: 'list', add: 'Punkt hinzufügen', more: 'Noch ein Punkt?', min: 1, sub: [
           { k: 'text', t: 'text', label: 'Punkt' }, { k: 'zone', t: 'chips', label: 'Liegt das bei dir?', opts: ZONES, vk: [['bei mir', 'ich kann', 'ja'], ['teil', 'bisschen', 'etwas'], ['nicht', 'nein', 'kann ich nicht']], vorder: [2, 1, 0] }] }] },
-      { h: 'Handeln und Loslassen', intro: 'Bei „Teilweise“: Welcher Teil liegt bei dir? Wähl einen Punkt, den du heute angehst. Den Rest legst du bewusst ab.',
+      { h: 'Handeln und Loslassen', vi: 'Wähl einen Punkt für heute. Den Rest legst du ab.', intro: 'Bei „Teilweise“: Welcher Teil liegt bei dir? Wähl einen Punkt, den du heute angehst. Den Rest legst du bewusst ab.',
         fields: [{ k: 'pick', t: 'pick', label: 'Das gehe ich heute an', from: 'items', field: 'text', filter: it => it.zone === 0 || it.zone === 1 },
           { k: 'letgo', t: 'area', label: 'Das lasse ich bewusst los' }] },
       { h: 'Abschluss', intro: '', fields: END }]
   },
   tr: {
-    name: 'Gedankenprotokoll', short: 'Gedankenprotokoll', review: false,
+    name: 'Gedankenprotokoll', short: 'Gedankenprotokoll', review: false, ic: '💭',
     pitch: 'Ein Gedanke zieht mich runter',
     steps: [
-      { h: 'Die Situation', intro: 'Das Gedankenprotokoll stammt aus der kognitiven Verhaltenstherapie. Das Gefühl entsteht nicht durch die Situation allein, sondern auch durch den Gedanken dazu. Den kannst du prüfen wie eine Behauptung.',
+      { h: 'Die Situation', vi: 'Wir prüfen einen belastenden Gedanken wie eine Behauptung.', intro: 'Das Gedankenprotokoll stammt aus der kognitiven Verhaltenstherapie. Das Gefühl entsteht nicht durch die Situation allein, sondern auch durch den Gedanken dazu. Den kannst du prüfen wie eine Behauptung.',
         fields: [{ k: 'title', t: 'area', label: 'Was ist passiert? Wann, wo, mit wem?' }, S0] },
-      { h: 'Gedanke und Gefühl', intro: 'Schreib den Gedanken so auf, wie er in deinem Kopf klang, auch wenn er übertrieben wirkt.',
+      { h: 'Gedanke und Gefühl', vi: 'Sag den Gedanken so, wie er in deinem Kopf klang.', intro: 'Schreib den Gedanken so auf, wie er in deinem Kopf klang, auch wenn er übertrieben wirkt.',
         fields: [{ k: 'thought', t: 'area', label: 'Was ging dir durch den Kopf?' }, { k: 'feeling', t: 'text', label: 'Welches Gefühl?', ph: 'z. B. Angst, Ärger, Scham' },
           { k: 'f0', t: 'range', label: 'Wie stark ist das Gefühl?', min: 0, max: 100, step: 5, unit: ' %', def: 70 }] },
-      { h: 'Prüfen', intro: 'Wie vor Gericht: Was spricht dafür, was dagegen? Nur Tatsachen zählen, keine Eindrücke.',
+      { h: 'Prüfen', vi: 'Was spricht dafür, was dagegen? Nur Tatsachen zählen.', intro: 'Wie vor Gericht: Was spricht dafür, was dagegen? Nur Tatsachen zählen, keine Eindrücke.',
         fields: [{ k: 'pro', t: 'area', label: 'Was spricht für den Gedanken?' }, { k: 'con', t: 'area', label: 'Was spricht dagegen?' },
           { k: 'friend', t: 'area', label: 'Was würdest du einem guten Freund in dieser Lage sagen?' }] },
       { h: 'Denkfallen', intro: 'Erkennst du eine dieser typischen Denkfallen wieder? Mehrere sind möglich.',
         fields: [{ k: 'distort', t: 'chips', multi: true, label: '', opts: DISTORT.map(d => d[1]), hints: DISTORT.map(d => d[2]), vk: DISTORT_VK, vlabel: 'Erkennst du eine Denkfalle? Zum Beispiel Katastrophisieren, Schwarz-Weiß, Gedankenlesen, Hellsehen, Verallgemeinern, Filtern, Gefühl als Beweis, Muss-Sätze, Etikettieren oder persönlich nehmen. Nenne sie, oder sag nein.' }] },
-      { h: 'Neu denken', intro: 'Formuliere einen Gedanken, der fair ist: nicht schöngefärbt, aber auch nicht schwarzgemalt.',
+      { h: 'Neu denken', vi: 'Finde einen fairen Gedanken: nicht schöngefärbt, nicht schwarzgemalt.', intro: 'Formuliere einen Gedanken, der fair ist: nicht schöngefärbt, aber auch nicht schwarzgemalt.',
         fields: [{ k: 'balanced', t: 'area', label: 'Ausgewogener Gedanke' },
           { k: 'f1', t: 'range', label: 'Wie stark ist das Gefühl jetzt?', min: 0, max: 100, step: 5, unit: ' %', fromKey: 'f0' }] },
       { h: 'Abschluss', intro: '', fields: END }]
@@ -327,12 +355,34 @@ function hasValue(v) { return Array.isArray(v) ? v.length > 0 : v !== undefined 
 
 // ---------------------------------------------------------------- Sprache verstehen (rein)
 function norm(t) { return ' ' + String(t || '').toLowerCase().replace(/[.,!?;:„“"()]/g, ' ').replace(/\s+/g, ' ').trim() + ' '; }
-// Befehl nur, wenn die ganze Antwort (fast) nur aus dem Befehl besteht.
-const CMDS = { skip: ['weiter', 'überspringen', 'nächste', 'nächste frage', 'weiß nicht', 'keine ahnung', 'nichts', 'skip'], stop: ['stopp', 'stop', 'beenden', 'ende', 'aufhören', 'abbrechen', 'pause'], repeat: ['wiederholen', 'nochmal', 'noch mal', 'wie bitte', 'was'] };
+// Befehl nur, wenn die ganze Antwort (ohne Fuellwoerter) nur aus dem Befehl besteht.
+const CMDS = {
+  skip: ['weiter', 'überspringen', 'überspring', 'überspringe', 'nächste', 'nächste frage', 'nächster', 'weiß nicht', 'ich weiß nicht', 'weiß ich nicht', 'keine ahnung', 'nichts', 'skip', 'next', 'egal', 'passe', 'weiter gehts', 'weiter geht\'s', 'leer lassen', 'auslassen'],
+  stop: ['stopp', 'stop', 'beenden', 'ende', 'aufhören', 'abbrechen', 'pause', 'schluss', 'halt', 'fahrmodus beenden', 'fahrmodus aus', 'beende', 'hör auf'],
+  repeat: ['wiederholen', 'wiederhole', 'wiederhol', 'nochmal', 'noch mal', 'noch einmal', 'wie bitte', 'was', 'bitte was', 'hä', 'was hast du gesagt', 'frage wiederholen', 'wie war die frage', 'nicht verstanden', 'sag nochmal'] };
+const FILLER = ['bitte', 'okay', 'ok', 'äh', 'ähm', 'öh', 'hm', 'hmm', 'dann', 'jetzt', 'einfach', 'mal', 'also', 'ja', 'gut', 'danke'];
 function voiceCmd(t) {
   const n = norm(t).trim();
   for (const k in CMDS) if (CMDS[k].indexOf(n) >= 0) return k;
+  const m = n.split(' ').filter(w => FILLER.indexOf(w) < 0).join(' ');
+  if (m && m !== n) for (const k in CMDS) if (CMDS[k].indexOf(m) >= 0) return k;
   return null;
+}
+// Befehl aus Erkennung samt Alternativen: zaehlt nur bei kurzer Antwort, damit
+// "ich will weiter machen" Text bleibt.
+function cmdFrom(text, alts) {
+  const c = voiceCmd(text); if (c) return c;
+  if (norm(text).trim().split(' ').length > 3) return null;
+  for (const a of alts || []) { const ca = voiceCmd(a); if (ca) return ca; }
+  return null;
+}
+// Endsignal am Schluss einer langen Antwort: "... fertig" / "... das war's".
+// Liefert { text, end } mit dem Text ohne das Signal.
+const END_RE = /[\s,.]*(?:so[\s,]+)?(?:fertig|ich bin fertig|das wars|das war's|das war es|das war alles|ende der antwort|antwort ende|punkt fertig)[\s.!]*$/i;
+function endMark(t) {
+  const s = String(t || '').trim();
+  if (END_RE.test(s)) return { text: s.replace(END_RE, '').trim(), end: true };
+  return { text: s, end: false };
 }
 function parseYesNo(t) {
   const n = norm(t);
@@ -378,7 +428,12 @@ function matchOptions(t, opts, vk, vorder) {
   });
   return hits;
 }
-function stepSpeech(st) { return st.h + '. ' + (st.intro || ''); }
+// Was der Fahrmodus zu Beginn eines Schritts vorliest: kurz = Ueberschrift plus
+// ein Satz fuers Auto (vi), voll = die ganze Erklaerung, aus = nur Ueberschrift.
+function stepSpeech(st, mode) {
+  const t = mode === 'voll' ? st.intro : mode === 'aus' ? '' : st.vi;
+  return st.h + '.' + (t ? ' ' + t : '');
+}
 function fieldQuestion(f, opts) {
   if (f.vlabel) return f.vlabel;
   const l = f.label || '';
@@ -397,12 +452,31 @@ const NATIVE = window.SkAndroid;
 const Voice = (() => {
   let seq = 1, rec = null; const waits = {};
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  window.skVoice = (id, kind, text) => { const w = waits[id]; if (w) { delete waits[id]; w({ kind, text }); } };
+  // kind 'partial' = Zwischenstand beim Zuhoeren (nur anzeigen), sonst Ende.
+  window.skVoice = (id, kind, text, alts) => {
+    if (kind === 'partial') { if (waits[id] && Voice.onPartial) Voice.onPartial(text); return; }
+    const w = waits[id]; if (w) { delete waits[id]; w({ kind, text, alts: Array.isArray(alts) ? alts : [] }); }
+  };
   const wait = id => new Promise(res => { waits[id] = res; });
+  const webVoice = () => {
+    if (!window.speechSynthesis) return null;
+    const vs = speechSynthesis.getVoices().filter(v => /^de/i.test(v.lang));
+    return vs.find(v => v.name === db.cfg.voiceName) || vs.find(v => /natural|online|google/i.test(v.name)) || vs[0] || null;
+  };
   return {
+    onPartial: null,
     fake: () => Array.isArray(window.SK_FAKE_VOICE),
     canListen() { return this.fake() || !!NATIVE || !!SR; },
     canSpeak() { return this.fake() || !!NATIVE || !!window.speechSynthesis; },
+    // Gewaehlte Stimme und Tempo an das Handy weitergeben.
+    apply() { if (NATIVE && NATIVE.setVoice) try { NATIVE.setVoice(db.cfg.voiceName || '', +db.cfg.voiceRate || 1, 1); } catch (e) {} },
+    // Deutsche Stimmen: [{ name, label, net, cur }]
+    voices() {
+      if (NATIVE && NATIVE.voices) { try { return JSON.parse(NATIVE.voices()).map(v => ({ name: v.name, label: voiceLabel(v), net: v.net, cur: v.cur, q: v.quality })); } catch (e) { return []; } }
+      if (!window.speechSynthesis) return [];
+      const cur = webVoice();
+      return speechSynthesis.getVoices().filter(v => /^de/i.test(v.lang)).map(v => ({ name: v.name, label: v.name, net: !v.localService, cur: !!cur && cur.name === v.name }));
+    },
     async speak(text) {
       if (this.fake()) { (window.SK_SPOKEN = window.SK_SPOKEN || []).push(text); return { kind: 'spoken' }; }
       if (NATIVE) {
@@ -412,30 +486,42 @@ const Voice = (() => {
       }
       if (!window.speechSynthesis) return { kind: 'error' };
       return new Promise(res => {
-        const u = new SpeechSynthesisUtterance(text); u.lang = 'de-DE';
+        const u = new SpeechSynthesisUtterance(text); u.lang = 'de-DE'; u.rate = +db.cfg.voiceRate || 1;
+        const v = webVoice(); if (v) u.voice = v;
         u.onend = () => res({ kind: 'spoken' }); u.onerror = () => res({ kind: 'error' });
         speechSynthesis.cancel(); speechSynthesis.speak(u);
       });
     },
+    // Hoert EIN Stueck bis zur naechsten Pause. Liefert { kind, text, alts }.
     async listen(prompt) {
-      if (this.fake()) { const a = window.SK_FAKE_VOICE.shift(); return a === undefined || a === '' ? { kind: 'none', text: '' } : { kind: 'heard', text: a }; }
+      if (this.fake()) { const a = window.SK_FAKE_VOICE.shift(); return a === undefined || a === '' ? { kind: 'none', text: '', alts: [] } : { kind: 'heard', text: a, alts: [a] }; }
       if (NATIVE) { const id = seq++, p = wait(id); NATIVE.listen(id, prompt || ''); return p; }
-      if (!SR) return { kind: 'unavailable', text: '' };
+      if (!SR) return { kind: 'unavailable', text: '', alts: [] };
       return new Promise(res => {
-        let got = '', done = false; rec = new SR(); rec.lang = 'de-DE'; rec.interimResults = false; rec.maxAlternatives = 1;
-        rec.onresult = ev => { got = ev.results[0][0].transcript; };
-        rec.onerror = ev => { if (!done) { done = true; res({ kind: ev.error === 'not-allowed' || ev.error === 'service-not-allowed' ? 'unavailable' : 'none', text: '' }); } };
-        rec.onend = () => { if (!done) { done = true; res(got ? { kind: 'heard', text: got } : { kind: 'none', text: '' }); } };
-        try { rec.start(); } catch (e) { done = true; res({ kind: 'unavailable', text: '' }); }
+        let got = '', alts = [], done = false; rec = new SR(); rec.lang = 'de-DE'; rec.interimResults = true; rec.maxAlternatives = 5;
+        rec.onresult = ev => {
+          const r = ev.results[ev.results.length - 1];
+          if (r.isFinal) { got = r[0].transcript; alts = Array.from(r).map(a => a.transcript); } else if (Voice.onPartial) Voice.onPartial(r[0].transcript);
+        };
+        rec.onerror = ev => { if (!done) { done = true; res({ kind: ev.error === 'not-allowed' || ev.error === 'service-not-allowed' ? 'unavailable' : 'none', text: '', alts: [] }); } };
+        rec.onend = () => { if (!done) { done = true; res(got ? { kind: 'heard', text: got, alts } : { kind: 'none', text: '', alts: [] }); } };
+        try { rec.start(); } catch (e) { done = true; res({ kind: 'unavailable', text: '', alts: [] }); }
       });
     },
     stop() {
-      if (NATIVE) NATIVE.stopSpeaking(); else if (window.speechSynthesis) speechSynthesis.cancel();
+      if (NATIVE) { NATIVE.stopSpeaking(); if (NATIVE.stopListening) NATIVE.stopListening(); } else if (window.speechSynthesis) speechSynthesis.cancel();
       if (rec) try { rec.abort(); } catch (e) {}
       Object.keys(waits).forEach(id => window.skVoice(+id, 'stopped', ''));
     }
   };
 })();
+// Android-Stimmnamen wie "de-de-x-deb-local" lesbar machen.
+function voiceLabel(v) {
+  const m = /^de-(\w\w)-x-(\w+)-(local|network)$/i.exec(v.name || '');
+  const land = { de: 'Deutschland', at: 'Österreich', ch: 'Schweiz' };
+  if (m) return 'Stimme ' + m[2].toUpperCase() + (m[1].toLowerCase() !== 'de' ? ' (' + (land[m[1].toLowerCase()] || m[1]) + ')' : '') + (m[3] === 'network' ? ' · online' : '');
+  return (v.name || '?') + (v.net ? ' · online' : '');
+}
 
 // ---------------------------------------------------------------- Zustand
 const db = loadDb();
@@ -483,6 +569,27 @@ function fieldHtml(f, d, path) {
   }
   return '';
 }
+// Diktat am Textfeld: hoert ueber Pausen hinweg weiter, bis es still bleibt,
+// "fertig" kommt oder der Knopf erneut getippt wird.
+const DIC = { btn: null };
+async function dictate(btn, onPiece) {
+  if (DIC.btn) { const same = DIC.btn === btn; DIC.btn = null; Voice.stop(); if (same) return; await tick(); }
+  DIC.btn = btn; btn.classList.add('rec'); btn.textContent = '■';
+  toast('Ich höre zu … Pausen sind okay. Zum Beenden still sein oder ■ tippen.', 4000);
+  for (let i = 0; i < LONG_MAX && DIC.btn === btn; i++) {
+    Voice.onPartial = t => toast('„' + t + ' …“', 4000);
+    const r = await Voice.listen('');
+    Voice.onPartial = null;
+    if (DIC.btn !== btn) break;
+    if (r.kind === 'unavailable') { toast('Spracheingabe ist auf diesem Gerät nicht verfügbar.'); break; }
+    if (r.kind !== 'heard') break;
+    const m = endMark(r.text); if (m.text) onPiece(m.text);
+    if (m.end || Voice.fake()) break;
+  }
+  if (DIC.btn === btn) DIC.btn = null;
+  btn.classList.remove('rec'); btn.textContent = '🎤';
+  const t = $('toast'); if (t && /^(„|Ich höre)/.test(t.textContent)) t.hidden = true;
+}
 function micBtn(path) { return Voice.canListen() ? '<button class="mic" data-mic="' + path + '" aria-label="Diktieren">🎤</button>' : ''; }
 function appendText(old, add) { old = String(old || '').trim(); add = String(add || '').trim(); if (!add) return old; return old ? old + (/[.!?]$/.test(old) ? ' ' : ', ') + add : add.charAt(0).toUpperCase() + add.slice(1); }
 function fieldText(f, v) {
@@ -508,13 +615,9 @@ function bindForm(root, e, onRerender) {
   root.addEventListener('click', ev => {
     const b = ev.target.closest('button'); if (!b) return;
     if (b.dataset.mic) {
-      const k = b.dataset.mic, f = findField(e, k);
-      b.textContent = '…'; b.disabled = true;
-      Voice.listen(f.label).then(r => {
-        b.textContent = '🎤'; b.disabled = false;
-        if (r.kind === 'unavailable') { toast('Spracheingabe ist auf diesem Gerät nicht verfügbar.'); return; }
-        if (r.kind !== 'heard') return;
-        const v = appendText(getPath(e.data, k), r.text); setPath(e.data, k, v); save();
+      const k = b.dataset.mic;
+      dictate(b, text => {
+        const v = appendText(getPath(e.data, k), text); setPath(e.data, k, v); save();
         const el = root.querySelector('[data-k="' + k + '"]'); if (el) el.value = v;
       });
     } else if (b.dataset.chip) {
@@ -550,6 +653,8 @@ function findField(e, path) {
 const view = $('view');
 const TITLES = { home: 'Sorgenkompass', hist: 'Verlauf', stats: 'Auswertung', set: 'Einstellungen', info: 'Über die Übungen', inbox: 'Sorgenzeit' };
 const VIEWS = {};
+// Kompass wie im App-Icon (icon.xml)
+const LOGO = '<svg viewBox="24 24 60 60" aria-hidden="true"><path fill="#86AEEC" fill-rule="evenodd" d="M26,54 a28,28 0 1 0 56,0 a28,28 0 1 0 -56,0 z M31,54 a23,23 0 1 0 46,0 a23,23 0 1 0 -46,0 z"/><path fill="#EAEFF4" d="M69,39 L57.5,57.5 L50.5,50.5 z"/><path fill="#45BBAD" d="M39,69 L50.5,50.5 L57.5,57.5 z"/></svg>';
 
 VIEWS.home = () => {
   const due = dueReviews(db.entries, today()), open = db.inbox.filter(x => !x.done), steps = openSteps(db.entries);
@@ -560,10 +665,11 @@ VIEWS.home = () => {
   if (due.length) h += '<div class="card hi"><h2>Rückblick fällig</h2><div class="small muted">Du hast dir Sorgen gemacht. Wie ist es ausgegangen?</div>' +
     due.slice(0, 3).map(e => '<div class="item tap" data-rev="' + e.id + '"><div class="grow"><div>' + esc(short(e.data.title || TYPES[e.type].name, 70)) + '</div><div class="small muted">' + TYPES[e.type].short + ' vom ' + dShort(e.created) + '</div></div><button class="small primary">Prüfen</button></div>').join('') +
     (due.length > 3 ? '<div class="small muted">… und ' + (due.length - 3) + ' weitere</div>' : '') + '</div>';
-  h += '<div class="card acc"><h2>Was beschäftigt dich?</h2><label class="f" style="margin-top:0">Stress gerade <b id="hs-v">' + homeStress + '/10</b></label>' +
+  const goBtn = (attr, ic, title, sub, cls) => '<button class="go' + (cls ? ' ' + cls : '') + '" ' + attr + '><span class="ic">' + ic + '</span><span class="tx"><b>' + esc(title) + '</b><span class="s">' + esc(sub) + '</span></span></button>';
+  if (Voice.canListen() && Voice.canSpeak()) h += goBtn('id="drive-home"', '🎙', 'Per Sprache', 'Fahrmodus: Fragen vorlesen, laut antworten', 'voice');
+  h += '<div class="card acc"><h2>Was beschäftigt dich?</h2><div class="row" style="justify-content:space-between"><span class="small muted">Stress gerade</span><span class="stressv" id="hs-v">' + homeStress + '<span class="small muted">/10</span></span></div>' +
     '<input type="range" id="hs" min="0" max="10" step="1" value="' + homeStress + '">' +
-    TYPE_KEYS.map(k => '<button class="go" data-new="' + k + '"><b>' + esc(TYPES[k].pitch) + '</b><span>' + TYPES[k].name + '</span></button>').join('') +
-    (Voice.canListen() && Voice.canSpeak() ? '<button class="go" id="drive-home" style="border-color:var(--acc)"><b>🎙 Per Sprache (Fahrmodus)</b><span>Fragen werden vorgelesen, du antwortest laut</span></button>' : '') + '</div>';
+    TYPE_KEYS.map(k => goBtn('data-new="' + k + '"', TYPES[k].ic, TYPES[k].pitch, TYPES[k].name)).join('') + '</div>';
   h += '<div class="card' + (wt && open.length ? ' hi' : '') + '"><h2>Sorgenzeit' + (db.cfg.worryTime ? ' · ' + esc(db.cfg.worryTime) + ' Uhr' : '') + '</h2>' +
     '<div class="small muted">Sorge, die sich aufdrängt? Kurz notieren und erst zur Sorgenzeit ansehen.</div>' +
     '<div class="row" style="margin-top:8px"><input type="text" class="grow" id="qn" maxlength="300" placeholder="Was geht dir durch den Kopf?">' + (Voice.canListen() ? '<button class="mic" id="qn-mic" aria-label="Diktieren">🎤</button>' : '') + '<button id="qn-add">Ablegen</button></div>' +
@@ -574,12 +680,12 @@ VIEWS.home = () => {
     return '<div class="item"><input type="checkbox" data-step="' + e.id + '" style="width:22px;height:22px"><div class="grow"><div>' + esc(e.data.next) + '</div><div class="small ' + (late ? 'warn' : 'muted') + '">' + (e.data.nextDate ? 'bis ' + dShort(e.data.nextDate) + ' · ' : '') + esc(short(e.data.title || TYPES[e.type].short, 40)) + '</div></div></div>';
   }).join('') + '</div>';
   if (q.n) h += '<div class="card"><h2>Deine Quote</h2><div>Von <b>' + q.n + '</b> geprüften Befürchtungen sind <b>' + q.ja + '</b> eingetreten' + (q.teils ? ', ' + q.teils + ' teilweise' : '') + '.</div><button class="block ghost" data-go="stats">Zur Auswertung</button></div>';
-  h += '<div class="row" style="flex-wrap:wrap;margin-top:12px"><button class="grow" data-go="hist">Verlauf</button><button class="grow" data-go="stats">Auswertung</button></div>' +
-    '<div class="row" style="margin-top:8px"><button class="grow" data-go="info">Über die Übungen</button><button class="grow" data-go="set">Einstellungen</button></div>';
+  h += '<div class="tiles">' + [['hist', '🗂', 'Verlauf'], ['stats', '📊', 'Auswertung'], ['info', '📖', 'Hintergrund'], ['set', '⚙️', 'Einstellungen']]
+    .map(t => '<button data-go="' + t[0] + '"><i>' + t[1] + '</i><span>' + t[2] + '</span></button>').join('') + '</div>';
   if (db.cfg.exportOn) h += '<button class="block primary" id="exp">An Claude senden</button>';
   h += '<div class="foot">Die App ersetzt keine Therapie. Wenn es dir über längere Zeit schlecht geht oder du in einer Krise bist: Telefonseelsorge 0800 111 0 111, kostenlos und rund um die Uhr.</div>';
   view.innerHTML = h;
-  $('hs').oninput = ev => { homeStress = +ev.target.value; $('hs-v').textContent = homeStress + '/10'; };
+  $('hs').oninput = ev => { homeStress = +ev.target.value; $('hs-v').firstChild.textContent = homeStress; };
   view.querySelectorAll('[data-new]').forEach(b => b.onclick = () => startEntry(b.dataset.new, homeStress));
   view.querySelectorAll('[data-rev]').forEach(b => b.onclick = () => reviewDialog(entry(b.dataset.rev)));
   view.querySelectorAll('[data-cont]').forEach(b => b.onclick = () => { W.fromView = false; go('e/' + b.dataset.cont + '/0'); });
@@ -589,10 +695,11 @@ VIEWS.home = () => {
   $('qn-add').onclick = add; $('qn').onkeydown = ev => { if (ev.key === 'Enter') add(); };
   $('go-inbox').onclick = () => go('inbox');
   if ($('drive-home')) $('drive-home').onclick = driveHome;
-  if ($('qn-mic')) $('qn-mic').onclick = () => Voice.listen('Was geht dir durch den Kopf?').then(r => {
-    if (r.kind === 'unavailable') toast('Spracheingabe ist auf diesem Gerät nicht verfügbar.');
-    if (r.kind === 'heard') { $('qn').value = appendText($('qn').value, r.text); add(); toast('Für die Sorgenzeit abgelegt.'); }
-  });
+  if ($('qn-mic')) $('qn-mic').onclick = async () => {
+    let got = false;
+    await dictate($('qn-mic'), text => { $('qn').value = appendText($('qn').value, text); got = true; });
+    if (got && $('qn') && $('qn').value.trim()) { add(); toast('Für die Sorgenzeit abgelegt.'); }
+  };
   if ($('exp')) $('exp').onclick = exportDialog;
 };
 
@@ -623,7 +730,7 @@ function renderWizard(e, n) {
     if (focusLast) { const subs = view.querySelectorAll('.sub'); const s = subs[subs.length - 1]; if (s) { const inp = s.querySelector('textarea,input[type=text]'); s.scrollIntoView({ block: 'center' }); inp && inp.focus(); } }
   });
   if ($('w-prev')) $('w-prev').onclick = () => history.back();
-  if ($('w-read')) $('w-read').onclick = () => { Voice.stop(); Voice.speak(stepSpeech(st) + ' ' + st.fields.map(f => fieldQuestion(f)).filter(Boolean).join(' ')); };
+  if ($('w-read')) $('w-read').onclick = () => { Voice.stop(); Voice.apply(); Voice.speak(stepSpeech(st, 'voll') + ' ' + st.fields.map(f => fieldQuestion(f)).filter(Boolean).join(' ')); };
   if ($('w-drive')) $('w-drive').onclick = () => { Voice.stop(); drive(e, n); };
   $('w-next').onclick = () => last ? finishWizard(e, n) : go('e/' + e.id + '/' + (n + 1));
   if ($('w-del')) $('w-del').onclick = () => confirmDialog('Eintrag löschen?', 'Alles, was du hier eingetragen hast, ist danach weg.', 'Löschen', () => {
@@ -676,35 +783,66 @@ function renderEntryView(e) {
 const D = { on: false, id: null, skipReq: false };
 const tick = () => new Promise(r => setTimeout(r, 30));
 function dShow(sel, txt) { $(sel).textContent = txt || ''; }
-function openDrive(stepTxt) { D.on = true; D.skipReq = false; $('drive').hidden = false; dShow('d-step', stepTxt); dShow('d-q', ''); dShow('d-state', ''); dShow('d-last', ''); }
+function openDrive(stepTxt) { D.on = true; D.skipReq = false; D.hinted = false; D.acc = ''; Voice.apply(); $('drive').hidden = false; dShow('d-step', stepTxt); dShow('d-q', ''); dShow('d-state', ''); dShow('d-last', ''); }
 function stopDrive() { if (!D.on && $('drive').hidden) return; D.on = false; D.id = null; Voice.stop(); $('drive').hidden = true; }
 $('d-stop').onclick = stopDrive;
 $('d-skip').onclick = () => { D.skipReq = true; Voice.stop(); };
-async function say(text) { if (!D.on) return; dShow('d-state', '🔊 Ich lese vor …'); await Voice.speak(text); }
-// Eine Frage stellen. Liefert { text } oder { cmd: 'skip'|'stop' }.
-async function ask(q, prompt) {
+async function say(text) { if (!D.on) return; dShow('d-state', 'Ich lese vor …'); await Voice.speak(text); }
+// Eine Frage stellen. Liefert { text, alts } oder { cmd: 'skip'|'stop' }.
+// long: freie Antwort. Dann hoert die App nach jeder Pause weiter zu und setzt
+// die Stuecke zusammen, bis "fertig" kommt oder es einige Sekunden still bleibt.
+// So schneidet eine Denkpause die Antwort nicht mehr ab.
+const LONG_MAX = 8;
+async function ask(q, long) {
   let pre = '';
   for (let tries = 0; tries < 4; tries++) {
     if (!D.on) return { cmd: 'stop' };
-    dShow('d-q', q); await say(pre + q);
+    dShow('d-q', q); dShow('d-last', ''); await say(pre + q);
     if (!D.on) return { cmd: 'stop' };
     if (D.skipReq) { D.skipReq = false; return { cmd: 'skip' }; }
-    dShow('d-state', '🎤 Ich höre zu …');
-    const r = await Voice.listen(prompt || q);
-    if (!D.on) return { cmd: 'stop' };
-    if (D.skipReq) { D.skipReq = false; return { cmd: 'skip' }; }
-    if (r.kind === 'unavailable') { stopDrive(); toast('Spracheingabe ist auf diesem Gerät nicht verfügbar.'); return { cmd: 'stop' }; }
+    const r = await hear();
+    if (r.cmd) return r;
     if (r.kind === 'heard') {
-      const c = voiceCmd(r.text);
+      const c = cmdFrom(r.text, r.alts);
       if (c === 'repeat') { pre = ''; continue; }
       if (c) return { cmd: c };
-      dShow('d-last', '„' + r.text + '“');
-      return { text: r.text };
+      if (!long) { dShow('d-last', '„' + r.text + '“'); return { text: r.text, alts: r.alts }; }
+      return longAnswer(r.text);
     }
     if (tries >= 1) return { cmd: 'skip' };
     pre = 'Ich habe nichts gehört. ';
   }
   return { cmd: 'skip' };
+}
+async function hear(cont) {
+  dShow('d-state', cont ? 'Ich höre weiter zu … sag „fertig“, wenn du fertig bist' : 'Ich höre zu …');
+  $('drive').classList.add('listen');
+  Voice.onPartial = t => dShow('d-last', (D.acc ? D.acc + ' ' : '') + t + ' …');
+  const r = await Voice.listen('');
+  Voice.onPartial = null; $('drive').classList.remove('listen');
+  if (!D.on) return { cmd: 'stop' };
+  if (D.skipReq) { D.skipReq = false; return { cmd: 'skip' }; }
+  if (r.kind === 'unavailable') { stopDrive(); toast('Spracheingabe ist auf diesem Gerät nicht verfügbar.'); return { cmd: 'stop' }; }
+  return r;
+}
+async function longAnswer(first) {
+  let m = endMark(first), parts = m.text ? [m.text] : [];
+  D.acc = parts.join(' '); dShow('d-last', '„' + D.acc + '“');
+  // Im Test nur weiterhoeren, wenn ausdruecklich gewuenscht (SK_FAKE_CONT).
+  const cont = !Voice.fake() || window.SK_FAKE_CONT;
+  for (let i = 1; !m.end && cont && i < LONG_MAX; i++) {
+    const r = await hear(true);
+    if (r.cmd === 'stop') { D.acc = ''; return r; }
+    if (r.cmd || r.kind !== 'heard') break;            // Stille oder Knopf: Antwort ist fertig
+    const c = voiceCmd(r.text);
+    if (c === 'skip') break;                             // "weiter" nach der Antwort = fertig
+    if (c === 'stop') { D.acc = ''; return { cmd: 'stop' }; }
+    m = endMark(r.text); if (m.text) parts.push(m.text);
+    D.acc = parts.join(' '); dShow('d-last', '„' + D.acc + '“');
+  }
+  D.acc = '';
+  if (!parts.length) return { cmd: 'skip' };
+  return { text: parts.join(' '), alts: [] };
 }
 // Ein Feld per Sprache ausfuellen. Liefert 'stop', wenn der Fahrmodus enden soll.
 async function askField(e, f, path) {
@@ -737,10 +875,28 @@ async function askField(e, f, path) {
   }
   let q = fieldQuestion(f, f.t === 'pick' ? opts : null);
   if (f.t === 'pick') q = f.label + '. ' + opts.join('. ') + '. Sag die Nummer.';
+  const long = f.t === 'text' || f.t === 'area';
+  if (long && !D.hinted) { D.hinted = true; q += ' Mach ruhig Pausen. Wenn du fertig bist, sag fertig.'; }
   for (let tries = 0; tries < 2; tries++) {
-    const r = await ask(q);
-    if (r.cmd === 'stop') return 'stop';
-    if (r.cmd) return;
+    const r0 = await ask(q, long);
+    if (r0.cmd === 'stop') return 'stop';
+    if (r0.cmd) return;
+    // Erst die beste Erkennung, dann die Alternativen des Dienstes probieren.
+    const cands = [r0.text].concat((r0.alts || []).filter(a => a && a !== r0.text));
+    let v, ok = false;
+    for (const text of cands) {
+      ({ v, ok } = parseField(f, text, cur, pickList));
+      if (ok) break;
+    }
+    if (ok) { setPath(e.data, path, v); save(); refreshWizard(e); return; }
+    q = 'Das habe ich nicht verstanden. ' + fieldQuestion(f, f.t === 'pick' ? opts : null);
+    if (f.t === 'pick') q = 'Das habe ich nicht verstanden. Sag die Nummer: ' + opts.join('. ');
+  }
+}
+// Eine gesprochene Antwort fuer ein Feld auswerten. Liefert { v, ok }.
+function parseField(f, text, cur, pickList) {
+  const r = { text };
+  {
     let v, ok = true;
     if (f.t === 'text' || f.t === 'area') v = appendText(cur, r.text);
     else if (f.t === 'range') { v = parseNumber(r.text); ok = v !== null && v >= f.min && v <= f.max; if (ok) v = Math.round(v / f.step) * f.step; }
@@ -755,9 +911,7 @@ async function askField(e, f, path) {
       let idx = num !== null && num >= 1 && num <= pickList.length ? num - 1 : pickList.findIndex(t => norm(r.text).indexOf(norm(t).trim()) >= 0);
       ok = idx >= 0; v = ok ? pickList[idx] : null;
     }
-    if (ok) { setPath(e.data, path, v); save(); refreshWizard(e); return; }
-    q = 'Das habe ich nicht verstanden. ' + fieldQuestion(f, f.t === 'pick' ? opts : null);
-    if (f.t === 'pick') q = 'Das habe ich nicht verstanden. Sag die Nummer: ' + opts.join('. ');
+    return { v, ok };
   }
 }
 function refreshWizard(e) {
@@ -773,7 +927,7 @@ async function drive(e, n) {
     const st = T.steps[i];
     dShow('d-step', T.name + ' · Schritt ' + (i + 1) + ' von ' + T.steps.length);
     dShow('d-q', st.h);
-    await say(db.cfg.driveIntros && st.intro ? stepSpeech(st) : st.h + '.');
+    await say(stepSpeech(st, db.cfg.introMode));
     for (const f of st.fields) if (await askField(e, f, f.k) === 'stop') { stopDrive(); return; }
   }
   if (!D.on) return;
@@ -782,17 +936,18 @@ async function drive(e, n) {
   dShow('d-q', 'Fertig.'); await say('Fertig. ' + msg + (d.next ? ' Dein nächster Schritt: ' + d.next + '.' : '') + ' Alles ist gespeichert.');
   stopDrive(); finishWizard(e, T.steps.length - 1);
 }
-const HOME_VK = { note: ['notiz', 'notier', 'merk', 'später', 'aufschreiben'], tr: ['gedanke', 'runter', 'protokoll'], cc: ['zu viel', 'viel auf einmal', 'kontroll', 'alles'], fs: ['entscheid', 'wag', 'fear', 'änder', 'überleg', 'trau'], wf: ['sorge', 'angst', 'befürcht'] };
+const HOME_VK = { note: ['notiz', 'notier', 'merk', 'später', 'aufschreiben', 'erinner', 'festhalten'], tr: ['gedanke', 'gedanken', 'runter', 'protokoll', 'grübel', 'kopf'], cc: ['zu viel', 'zuviel', 'viel auf einmal', 'kontroll', 'alles', 'überfordert', 'überforderung', 'stress'], fs: ['entscheid', 'wag', 'fear', 'änder', 'überleg', 'trau', 'risiko'], wf: ['sorge', 'angst', 'befürcht', 'problem', 'ärger', 'besorgt'] };
 async function driveHome() {
   D.id = null; openDrive('Per Sprache');
   const order = ['note', 'tr', 'cc', 'fs', 'wf'];
   for (let tries = 0; tries < 2; tries++) {
-    const r = await ask(tries ? 'Sag einfach: Entscheidung, Sorge, Gedanke, zu viel, oder Notiz.' : 'Was beschäftigt dich? Eine Entscheidung, eine Sorge, ein Gedanke, der dich runterzieht, ist dir alles zu viel, oder willst du nur eine Notiz für später?');
+    const r = await ask(tries ? 'Sag einfach eines davon: Sorge, Entscheidung, Gedanke, zu viel, oder Notiz.' : 'Was beschäftigt dich? Eine Sorge, eine Entscheidung, ein Gedanke, ist dir alles zu viel, oder nur eine Notiz?');
     if (r.cmd) { stopDrive(); return; }
-    const hit = order.find(k => HOME_VK[k].some(w => norm(r.text).indexOf(w) >= 0));
+    const texts = [r.text].concat(r.alts || []);
+    let hit; for (const t of texts) { hit = order.find(k => HOME_VK[k].some(w => norm(t).indexOf(w) >= 0)); if (hit) break; }
     if (!hit) continue;
     if (hit === 'note') {
-      const n = await ask('Was möchtest du notieren?');
+      const n = await ask('Was möchtest du notieren? Sag fertig, wenn du fertig bist.', true);
       if (n.text) { db.inbox.push({ id: uid(), text: appendText('', n.text), created: today() }); save(); await say('Notiert. Du siehst es zur Sorgenzeit wieder.'); }
       stopDrive(); if ((location.hash || '#home') === '#home') render('home'); return;
     }
@@ -863,19 +1018,45 @@ VIEWS.stats = () => {
   view.innerHTML = h;
 };
 
+// Einstellungen: Sprache und Fahrmodus
+const RATES = [[0.9, 'Ruhig'], [1, 'Normal'], [1.1, 'Zügig'], [1.25, 'Schnell']];
+const INTRO_MODES = [['aus', 'Nur Überschrift'], ['kurz', 'Kurz'], ['voll', 'Ausführlich']];
+function voiceCard(c) {
+  const vs = Voice.voices();
+  const opts = '<option value="">Automatisch (beste Stimme)</option>' + vs.map(v => '<option value="' + esc(v.name) + '"' + (c.voiceName === v.name ? ' selected' : '') + '>' + esc(v.label) + '</option>').join('');
+  return '<div class="card"><h2>Sprache</h2>' +
+    '<label class="f" style="margin-top:0">Stimme</label>' +
+    (vs.length ? '<select id="v-name">' + opts + '</select>' : '<div class="small muted">' + (Voice.canSpeak() ? 'Die Stimmen werden noch geladen. Gleich nochmal öffnen.' : 'Auf diesem Gerät gibt es keine Sprachausgabe.') + '</div>') +
+    '<label class="f">Tempo</label><div class="chips">' + RATES.map(r => '<button class="chip' + (+c.voiceRate === r[0] ? ' on' : '') + '" data-rate="' + r[0] + '">' + r[1] + '</button>').join('') + '</div>' +
+    '<button class="block" id="v-try">🔊 Probe hören</button>' +
+    '<label class="f">Erklärungen im Fahrmodus</label><div class="chips">' + INTRO_MODES.map(m => '<button class="chip' + (c.introMode === m[0] ? ' on' : '') + '" data-intro="' + m[0] + '">' + m[1] + '</button>').join('') + '</div>' +
+    '<div class="small muted" style="margin-top:8px">Klingt keine Stimme gut? Unter Android-Einstellungen → System → Sprache → Text-in-Sprache weitere deutsche Stimmen von Google laden. ' +
+    (Voice.canListen() ? 'Die Spracheingabe nutzt den Google-Sprachdienst; offline klappt sie, wenn dort Deutsch heruntergeladen ist.' : 'Auf diesem Gerät ist keine Spracheingabe verfügbar.') + '</div></div>';
+}
+function bindVoiceCard(c) {
+  if ($('v-name')) $('v-name').onchange = ev => { c.voiceName = ev.target.value; save(); Voice.apply(); tryVoice(); };
+  view.querySelectorAll('[data-rate]').forEach(b => b.onclick = () => { c.voiceRate = +b.dataset.rate; save(); Voice.apply(); view.querySelectorAll('[data-rate]').forEach(x => x.classList.toggle('on', x === b)); tryVoice(); });
+  view.querySelectorAll('[data-intro]').forEach(b => b.onclick = () => { c.introMode = b.dataset.intro; c.driveIntros = c.introMode !== 'aus'; save(); view.querySelectorAll('[data-intro]').forEach(x => x.classList.toggle('on', x === b)); });
+  $('v-try').onclick = tryVoice;
+}
+function tryVoice() { Voice.stop(); Voice.apply(); setTimeout(() => Voice.speak('Was beschäftigt dich? Erzähl ruhig, ich höre zu. Wenn du fertig bist, sag einfach fertig.'), 150); }
+
 VIEWS.set = () => {
   const c = db.cfg;
-  view.innerHTML = '<div class="card"><h2>Rückblick</h2><div class="small muted">Nach wie vielen Tagen fragt die App, ob eine Befürchtung eingetreten ist?</div><div class="chips" style="margin-top:8px">' +
+  view.innerHTML = voiceCard(c) + '<div class="card"><h2>Rückblick</h2><div class="small muted">Nach wie vielen Tagen fragt die App, ob eine Befürchtung eingetreten ist?</div><div class="chips" style="margin-top:8px">' +
     [3, 7, 14, 30, 60].map(n => '<button class="chip' + (c.reviewDays === n ? ' on' : '') + '" data-rd="' + n + '">' + n + ' Tage</button>').join('') + '</div><div class="small muted" style="margin-top:6px">Gilt für neue Einträge.</div></div>' +
     '<div class="card"><h2>Sorgenzeit</h2><div class="small muted">Ab dieser Uhrzeit hebt die Startseite deine Notizen hervor. Erinnerungen per Benachrichtigung gibt es nicht.</div><input type="time" id="wt" value="' + esc(c.worryTime || '') + '" style="margin-top:8px"></div>' +
-    '<div class="card"><h2>Sprache</h2><label class="c" style="margin-top:0"><input type="checkbox" id="dr-in"' + (c.driveIntros ? ' checked' : '') + '><span>Im Fahrmodus die Erklärungen zu jedem Schritt vorlesen</span></label><div class="small muted" style="margin-top:6px">' + (Voice.canListen() ? 'Spracheingabe nutzt den Sprachdienst des Handys (Google). Der braucht meist Internet, außer die Sprache Deutsch ist dort offline geladen.' : 'Auf diesem Gerät ist keine Spracheingabe verfügbar.') + '</div></div>' +
     '<div class="card"><h2>Export für den Health-OS-Chat</h2><label class="c" style="margin-top:0"><input type="checkbox" id="ex-on"' + (c.exportOn ? ' checked' : '') + '><span>„An Claude senden“ anzeigen</span></label>' +
     '<div class="small muted" style="margin-top:6px">Standardmäßig aus. Wenn an, erscheint auf der Startseite und im Verlauf ein Knopf, der einen kurzen STRESS-Text zum Kopieren erzeugt: Übung, Stress vorher/nachher, Rückblicke. Was du geschrieben hast, kommt nur mit, wenn du es beim Export ausdrücklich ankreuzt.</div></div>' +
     '<div class="card"><h2>Daten</h2><div class="small muted">Alles liegt nur auf diesem Handy. Beim Deinstallieren ist es weg, also ab und zu sichern.</div><button class="block" id="bk">Sichern oder einspielen</button><button class="block ghost danger" id="wipe">Alles löschen</button></div>';
   view.querySelectorAll('[data-rd]').forEach(b => b.onclick = () => { c.reviewDays = +b.dataset.rd; save(); render('set'); });
   $('wt').onchange = ev => { c.worryTime = ev.target.value; save(); };
   $('ex-on').onchange = ev => { c.exportOn = ev.target.checked; save(); };
-  $('dr-in').onchange = ev => { c.driveIntros = ev.target.checked; save(); };
+  bindVoiceCard(c);
+  // Stimmen kommen auf dem Handy erst, wenn die Sprachausgabe bereit ist.
+  if (!Voice.voices().length && Voice.canSpeak() && (VIEWS.set.tries = (VIEWS.set.tries || 0) + 1) < 8)
+    setTimeout(() => { if ((location.hash || '') === '#set') { const y = window.scrollY; render('set'); window.scrollTo(0, y); } }, 600);
+  else VIEWS.set.tries = 0;
   $('bk').onclick = backupDialog;
   $('wipe').onclick = () => confirmDialog('Alles löschen?', 'Alle Einträge, Notizen und Einstellungen. Das lässt sich nicht rückgängig machen, außer mit einer Sicherung.', 'Alles löschen', () => {
     const f = freshDb(); Object.keys(db).forEach(k => delete db[k]); Object.assign(db, f); save(); closeModal(); location.replace('#home');
@@ -892,7 +1073,7 @@ VIEWS.info = () => {
     sec('Gedankenprotokoll', 'Ein Werkzeug der kognitiven Verhaltenstherapie (nach Aaron Beck). Einen belastenden Gedanken aufschreiben, Belege dafür und dagegen sammeln, Denkfallen erkennen und einen ausgewogeneren Gedanken finden.') +
     sec('Sorgenzeit', 'Aus der Forschung zu Grübeln und Sorgen (Borkovec und Kollegen): Sorgen tagsüber nur notieren und zu einem festen Zeitpunkt gesammelt ansehen. Viele haben sich bis dahin von selbst erledigt.') +
     sec('Rückblick', 'Bei Sorgen-Formel und Fear Setting fragt die App nach einer Weile, ob es eingetreten ist und wie schlimm es war. Diese eigene Statistik ist oft überzeugender als jedes Argument.') +
-    sec('Sprache und Fahrmodus', 'Neben jedem Textfeld diktierst du mit 🎤. „Vorlesen“ liest den Schritt vor. Der Fahrmodus macht die ganze Übung per Sprache: Er liest jede Frage vor, hört deine Antwort und geht selbst weiter. Zahlen sagst du einfach („sieben“, „siebzig Prozent“), Termine als „morgen“, „Freitag“ oder „in drei Tagen“. Jederzeit möglich: „weiter“ oder „überspringen“, „nochmal“ und „stopp“. Starte ihn vor der Abfahrt, damit du unterwegs nichts antippen musst.') +
+    sec('Sprache und Fahrmodus', 'Neben jedem Textfeld diktierst du mit 🎤. „Vorlesen“ liest den Schritt vor. Der Fahrmodus macht die ganze Übung per Sprache: Er liest jede Frage vor, hört deine Antwort und geht selbst weiter. Bei längeren Antworten darfst du Pausen machen; sag „fertig“, wenn du fertig bist, oder bleib ein paar Sekunden still. Zahlen sagst du einfach („sieben“, „siebzig Prozent“), Termine als „morgen“, „Freitag“ oder „in drei Tagen“. Jederzeit möglich: „weiter“ oder „überspringen“, „nochmal“ und „stopp“. Starte ihn vor der Abfahrt, damit du unterwegs nichts antippen musst.') +
     sec('Grenzen', 'Die App ist ein Selbsthilfe-Werkzeug und ersetzt keine Therapie. Wenn Sorgen oder Ängste dich über Wochen stark einschränken, sprich mit deiner Hausärztin, deinem Hausarzt oder einer Psychotherapeutin. In einer akuten Krise: Telefonseelsorge 0800 111 0 111 oder 0800 111 0 222 (kostenlos, rund um die Uhr), im Notfall 112.') +
     '<div class="foot">Sorgenkompass v' + VERSION + ' · alle Daten nur auf diesem Gerät</div>';
 };
@@ -902,9 +1083,9 @@ function openModal(html, init) { $('modal-in').innerHTML = html; $('modal').hidd
 function closeModal() { $('modal').hidden = true; }
 $('modal').onclick = ev => { if (ev.target === $('modal')) closeModal(); };
 let toastT = 0;
-function toast(msg) {
+function toast(msg, ms) {
   let t = $('toast'); if (!t) { t = document.createElement('div'); t.id = 'toast'; t.style.cssText = 'position:fixed;left:50%;bottom:calc(var(--sab) + 24px);transform:translateX(-50%);z-index:30;background:#26303D;border:1px solid var(--line);border-radius:12px;padding:10px 14px;max-width:90%;font-size:14px;text-align:center'; document.body.appendChild(t); }
-  t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, 3000);
+  t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, ms || 3000);
 }
 function confirmDialog(title, text, yes, onYes) {
   openModal('<h3>' + esc(title) + '</h3><div class="muted small">' + esc(text) + '</div><div class="btns"><button class="ghost" id="q-no">Abbrechen</button><button class="danger" id="q-yes">' + esc(yes) + '</button></div>', () => {
@@ -971,7 +1152,8 @@ function backupDialog() {
 function go(h) { location.hash = '#' + h; }
 function render(name) {
   if (!VIEWS[name]) name = 'home';
-  $('title').textContent = TITLES[name]; $('back').style.visibility = name === 'home' ? 'hidden' : 'visible';
+  if (name === 'home') $('title').innerHTML = LOGO + 'Sorgenkompass'; else $('title').textContent = TITLES[name];
+  $('back').style.visibility = 'visible'; $('back').style.display = name === 'home' ? 'none' : '';
   VIEWS[name](); window.scrollTo(0, 0);
 }
 function route() {
@@ -982,7 +1164,7 @@ function route() {
   if (parts[0] === 'e' || parts[0] === 'v') {
     const e = entry(parts[1]);
     if (!e) { history.replaceState(null, '', '#home'); render('home'); return; }
-    $('back').style.visibility = 'visible';
+    $('back').style.visibility = 'visible'; $('back').style.display = '';
     if (parts[0] === 'v') renderEntryView(e);
     else renderWizard(e, Math.max(0, Math.min(TYPES[e.type].steps.length - 1, +parts[2] || 0)));
     window.scrollTo(0, 0); return;
@@ -1035,6 +1217,12 @@ function skTests() {
   t('esc und short', esc('<a href="x">&') === '&lt;a href=&quot;x&quot;&gt;&amp;' && short('  a   b ', 10) === 'a b' && short('abcdefghij', 5) === 'abcd…');
   t('fieldText', fieldText({ t: 'range', unit: ' %' }, 40) === '40 %' && fieldText({ t: 'chips', opts: ZONES }, 2) === 'Nicht beeinflussbar' && fieldText({ t: 'chips', multi: true }, ['a', 'b']) === 'a, b' && fieldText({ t: 'area' }, '') === '' && fieldText({ t: 'check' }, true) === '✓');
   t('Sprachbefehle nur als ganze Antwort', voiceCmd('Weiter.') === 'skip' && voiceCmd('Stopp!') === 'stop' && voiceCmd('noch mal') === 'repeat' && voiceCmd('ich will weiter machen') === null && voiceCmd('') === null);
+  t('Sprachbefehle mit Füllwörtern und Alternativen', voiceCmd('Okay, weiter bitte') === 'skip' && voiceCmd('ähm stopp') === 'stop' && voiceCmd('Kannst du das wiederholen') === null && voiceCmd('noch einmal bitte') === 'repeat' &&
+    cmdFrom('Weiterer', ['Weiterer', 'weiter']) === 'skip' && cmdFrom('ich will weiter machen und dann', ['weiter']) === null && voiceCmd('ja') === null);
+  t('Endsignal bei langen Antworten', endMark('Folien üben fertig').text === 'Folien üben' && endMark('Folien üben fertig').end && endMark('Das war\'s.').end && endMark('Das war\'s.').text === '' && !endMark('ich werde fertig mit der Liste').end && endMark('Steuer, so, das wars').text === 'Steuer');
+  t('Fahrmodus liest kurz, voll oder nur die Überschrift (vi je Schritt außer Abschluss und Denkfallen)', TYPE_KEYS.every(k => TYPES[k].steps.every(st => !st.intro || st.h === 'Abschluss' || st.h === 'Denkfallen' || st.vi)) && stepSpeech(TYPES.wf.steps[1], 'kurz') === 'Erst die Fakten. ' + TYPES.wf.steps[1].vi && stepSpeech(TYPES.wf.steps[1], 'aus') === 'Erst die Fakten.' && stepSpeech(TYPES.wf.steps[1], 'voll').length > 100);
+  t('Alte Einstellung „Erklärungen aus“ wird übernommen', normalize({ cfg: { driveIntros: false }, entries: [], inbox: [] }).cfg.introMode === 'aus' && normalize({ cfg: {}, entries: [], inbox: [] }).cfg.introMode === 'kurz');
+  t('Stimmnamen lesbar', voiceLabel({ name: 'de-de-x-deb-local' }) === 'Stimme DEB' && voiceLabel({ name: 'de-at-x-abc-network' }) === 'Stimme ABC (Österreich) · online');
   t('Ja/Nein', parseYesNo('Ja, genau') === true && parseYesNo('nein danke') === false && parseYesNo('eher nicht') === false && parseYesNo('vielleicht') === null && parseYesNo('Okay') === true);
   t('Zahlen gesprochen', parseNumber('7') === 7 && parseNumber('siebzig Prozent') === 70 && parseNumber('fünfundsiebzig') === 75 && parseNumber('so ungefähr drei') === 3 && parseNumber('eine Sieben') === 7 && parseNumber('eine') === 1 && parseNumber('fifty fifty') === 50 && parseNumber('keine Ahnung') === null && parseNumber('30 %') === 30 && parseNumber('einundzwanzig') === 21 && parseNumber('hundert') === 100);
   t('Termine gesprochen (25.11.2026 ist ein Mittwoch)', parseDate('morgen', '2026-11-25') === '2026-11-26' && parseDate('Übermorgen', '2026-11-25') === '2026-11-27' && parseDate('bis heute Abend', '2026-11-25') === '2026-11-25' && parseDate('Freitag', '2026-11-25') === '2026-11-27' && parseDate('am Mittwoch', '2026-11-25') === '2026-12-02' && parseDate('in drei Tagen', '2026-11-25') === '2026-11-28' && parseDate('in 2 Wochen', '2026-11-25') === '2026-12-09' && parseDate('irgendwann', '2026-11-25') === null);
@@ -1050,6 +1238,19 @@ function skTests() {
 window.skTests = skTests;
 // Fahrmodus einmal komplett mit simulierten Antworten (nur im Browser-Test aufrufen,
 // legt einen echten Eintrag an).
+// Lange Antwort ueber Pausen hinweg: Stuecke werden zusammengesetzt, Stille oder "fertig" beendet.
+window.skDriveLongTest = async function () {
+  const n0 = db.inbox.length;
+  window.SK_SPOKEN = []; window.SK_FAKE_CONT = true;
+  window.SK_FAKE_VOICE = ['eine Notiz', 'Steuererklärung', 'und Auto zum TÜV', ''];
+  await driveHome(); const a = db.inbox[db.inbox.length - 1].text, leftA = window.SK_FAKE_VOICE.length;
+  window.SK_FAKE_VOICE = ['notiz', 'Zahnarzt anrufen fertig', 'nicht mehr hören'];
+  await driveHome(); const b = db.inbox[db.inbox.length - 1].text, leftB = window.SK_FAKE_VOICE.length;
+  delete window.SK_FAKE_VOICE; delete window.SK_FAKE_CONT;
+  const res = { a, b, leftA, leftB, added: db.inbox.length - n0 };
+  res.ok = a === 'Steuererklärung und Auto zum TÜV' && leftA === 0 && b === 'Zahnarzt anrufen' && leftB === 1 && res.added === 2;
+  return res;
+};
 window.skDriveTest = async function () {
   window.SK_SPOKEN = [];
   window.SK_FAKE_VOICE = ['Ich mache mir Sorgen', 'Die Präsentation morgen', 'acht', 'Ich bin gut vorbereitet', 'dass alle mich auslachen', 'zwanzig Prozent',
@@ -1071,6 +1272,7 @@ if (/[?&]debug=1/.test(location.search)) {
   div.textContent = 'Selbsttest: ' + r.ok + ' OK, ' + r.fail + ' Fehler';
   setTimeout(() => view.prepend(div), 0);
 }
+Voice.apply();
 route();
 </script>
 </body>
