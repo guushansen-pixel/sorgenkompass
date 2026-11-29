@@ -57,7 +57,7 @@ v1.1 (code 2, 2026-11-29): Feinschliff nach Daniels erstem Test im Auto
 schlecht, Stimme unnatürlich; Optik). Zuhören ohne Google-Dialog mit
 Denkpausen, robustere Befehle, Stimmwahl/Tempo, kurze Erklärungen im
 Fahrmodus, neue Optik. Selbsttest 31/31, `skDriveTest` und
-`skDriveLongTest` grün; Release-APK in `dist/`. **Am Gerät ungetestet**:
+`skDriveLongTest` grün; Release-APK in `dist/`, am 2026-11-29 per adb auf den Pixel installiert. **Am Gerät ungetestet**:
 Mikrofon-Abfrage, Weiterhören nach Pausen (wie lang die Stille bis zum
 Ende wirklich ist, entscheidet der Google-Dienst), Stimmenliste.
 
