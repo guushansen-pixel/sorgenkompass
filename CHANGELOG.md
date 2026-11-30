@@ -1,5 +1,15 @@
 # Changelog
 
+## v1.2 (code 3) – 2026-11-30
+
+Nach dem Test im Auto: Sprache läuft, aber manchmal fehlen kleine Wortteile.
+
+- Die App sagt erst „Einen Moment …“ und dann „Jetzt sprechen …“ mit einem
+  kurzen Ton, sobald das Mikrofon wirklich offen ist. Vorher Gesagtes ging
+  bisher verloren. Gilt im Fahrmodus und beim Diktat (Anfang einer Antwort;
+  beim Weiterhören nach einer Pause kommt kein Ton).
+- Brücke: `listenWith(id, prompt, cue)` und das Ereignis `ready`.
+
 ## v1.1 (code 2) – 2026-11-29
 
 Feinschliff nach dem ersten Test im Auto (Sprache "schwergängig": schneidet

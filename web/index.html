@@ -455,6 +455,7 @@ const Voice = (() => {
   // kind 'partial' = Zwischenstand beim Zuhoeren (nur anzeigen), sonst Ende.
   window.skVoice = (id, kind, text, alts) => {
     if (kind === 'partial') { if (waits[id] && Voice.onPartial) Voice.onPartial(text); return; }
+    if (kind === 'ready') { if (waits[id] && Voice.onReady) Voice.onReady(); return; }
     const w = waits[id]; if (w) { delete waits[id]; w({ kind, text, alts: Array.isArray(alts) ? alts : [] }); }
   };
   const wait = id => new Promise(res => { waits[id] = res; });
@@ -465,6 +466,7 @@ const Voice = (() => {
   };
   return {
     onPartial: null,
+    onReady: null,   // Mikrofon ist wirklich offen (nur Handy; Browser/Test sofort)
     fake: () => Array.isArray(window.SK_FAKE_VOICE),
     canListen() { return this.fake() || !!NATIVE || !!SR; },
     canSpeak() { return this.fake() || !!NATIVE || !!window.speechSynthesis; },
@@ -493,9 +495,10 @@ const Voice = (() => {
       });
     },
     // Hoert EIN Stueck bis zur naechsten Pause. Liefert { kind, text, alts }.
-    async listen(prompt) {
-      if (this.fake()) { const a = window.SK_FAKE_VOICE.shift(); return a === undefined || a === '' ? { kind: 'none', text: '', alts: [] } : { kind: 'heard', text: a, alts: [a] }; }
-      if (NATIVE) { const id = seq++, p = wait(id); NATIVE.listen(id, prompt || ''); return p; }
+    // cue: kurzer Ton, sobald das Mikrofon offen ist (Anfang einer Antwort).
+    async listen(prompt, cue) {
+      if (this.fake()) { if (Voice.onReady) Voice.onReady(); const a = window.SK_FAKE_VOICE.shift(); return a === undefined || a === '' ? { kind: 'none', text: '', alts: [] } : { kind: 'heard', text: a, alts: [a] }; }
+      if (NATIVE) { const id = seq++, p = wait(id); if (NATIVE.listenWith) NATIVE.listenWith(id, prompt || '', !!cue); else NATIVE.listen(id, prompt || ''); return p; }
       if (!SR) return { kind: 'unavailable', text: '', alts: [] };
       return new Promise(res => {
         let got = '', alts = [], done = false; rec = new SR(); rec.lang = 'de-DE'; rec.interimResults = true; rec.maxAlternatives = 5;
@@ -505,6 +508,7 @@ const Voice = (() => {
         };
         rec.onerror = ev => { if (!done) { done = true; res({ kind: ev.error === 'not-allowed' || ev.error === 'service-not-allowed' ? 'unavailable' : 'none', text: '', alts: [] }); } };
         rec.onend = () => { if (!done) { done = true; res(got ? { kind: 'heard', text: got, alts } : { kind: 'none', text: '', alts: [] }); } };
+        rec.onstart = () => { if (Voice.onReady) Voice.onReady(); };
         try { rec.start(); } catch (e) { done = true; res({ kind: 'unavailable', text: '', alts: [] }); }
       });
     },
@@ -575,11 +579,11 @@ const DIC = { btn: null };
 async function dictate(btn, onPiece) {
   if (DIC.btn) { const same = DIC.btn === btn; DIC.btn = null; Voice.stop(); if (same) return; await tick(); }
   DIC.btn = btn; btn.classList.add('rec'); btn.textContent = '■';
-  toast('Ich höre zu … Pausen sind okay. Zum Beenden still sein oder ■ tippen.', 4000);
   for (let i = 0; i < LONG_MAX && DIC.btn === btn; i++) {
     Voice.onPartial = t => toast('„' + t + ' …“', 4000);
-    const r = await Voice.listen('');
-    Voice.onPartial = null;
+    if (i === 0) { toast('Einen Moment …', 4000); Voice.onReady = () => { Voice.onReady = null; toast('Jetzt sprechen … Pausen sind okay. Zum Beenden still sein oder ■ tippen.', 4000); }; }
+    const r = await Voice.listen('', i === 0);
+    Voice.onPartial = null; Voice.onReady = null;
     if (DIC.btn !== btn) break;
     if (r.kind === 'unavailable') { toast('Spracheingabe ist auf diesem Gerät nicht verfügbar.'); break; }
     if (r.kind !== 'heard') break;
@@ -815,11 +819,14 @@ async function ask(q, long) {
   return { cmd: 'skip' };
 }
 async function hear(cont) {
-  dShow('d-state', cont ? 'Ich höre weiter zu … sag „fertig“, wenn du fertig bist' : 'Ich höre zu …');
-  $('drive').classList.add('listen');
+  // Erst "Moment", dann (wenn das Mikrofon wirklich offen ist) "Jetzt sprechen"
+  // plus kurzer Ton am Anfang einer Antwort: vorher Gesagtes wuerde verschluckt.
+  dShow('d-state', cont ? 'Ich höre weiter zu … sag „fertig“, wenn du fertig bist' : 'Einen Moment …');
+  if (!cont) Voice.onReady = () => { Voice.onReady = null; dShow('d-state', 'Jetzt sprechen …'); $('drive').classList.add('listen'); };
+  else $('drive').classList.add('listen');
   Voice.onPartial = t => dShow('d-last', (D.acc ? D.acc + ' ' : '') + t + ' …');
-  const r = await Voice.listen('');
-  Voice.onPartial = null; $('drive').classList.remove('listen');
+  const r = await Voice.listen('', !cont);
+  Voice.onPartial = null; Voice.onReady = null; $('drive').classList.remove('listen');
   if (!D.on) return { cmd: 'stop' };
   if (D.skipReq) { D.skipReq = false; return { cmd: 'skip' }; }
   if (r.kind === 'unavailable') { stopDrive(); toast('Spracheingabe ist auf diesem Gerät nicht verfügbar.'); return { cmd: 'stop' }; }

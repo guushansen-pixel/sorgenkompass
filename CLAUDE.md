@@ -73,3 +73,14 @@ Gerät nichts getestet**. Gepusht nach GitHub (guushansen-pixel/sorgenkompass).
 Offen: ob die Spracheingabe des Pixel (Google-Dialog) im Fahrmodus flüssig
 genug ist, ob sie Pausen beim Nachdenken toleriert (die Stille-Extras
 beachtet nicht jeder Dienst), ob die Stimme deutsch spricht, Icon ansehen.
+
+v1.2 (code 3, 2026-11-30): Daniels Gerätetest: Sprache läuft gut, nur
+manchmal werden kleine Wortteile verschluckt. Vermutete Ursachen: Sprechen,
+bevor das Mikrofon offen ist (behoben: `ready`-Ereignis aus
+`onReadyForSpeech`, Ton per `listenWith(…, cue)`, Anzeige „Jetzt sprechen“),
+und die Lücke beim Neustart zwischen zwei Stücken einer langen Antwort
+(nicht behoben; nächster Schritt wäre ein durchgehender Erkenner, z. B.
+segmentierte Sitzung ab Android 13). Die Brücke gibt es als Kopie auch in
+`../lichtblick/android-src/VoiceBridge.java`: Änderungen dort nachziehen.
+Selbsttest 31/31, `skDriveLongTest` grün (`skDriveTest` scheitert nur im
+data:-Browser-Snapshot an `location.hash`, auch ohne diese Änderung).

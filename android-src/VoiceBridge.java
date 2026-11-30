@@ -6,6 +6,8 @@ import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.media.AudioAttributes;
+import android.media.AudioManager;
+import android.media.ToneGenerator;
 import android.os.Build;
 import android.os.Bundle;
 import android.speech.RecognitionListener;
@@ -67,6 +69,8 @@ public class VoiceBridge {
     private int pendingId = 0;
     private boolean micDenied = false;
     private String lastPartial = "";
+    private boolean cueNext = false;
+    private ToneGenerator tone = null;
 
     VoiceBridge(Activity activity, WebView webView) {
         this.activity = activity;
@@ -218,6 +222,20 @@ public class VoiceBridge {
         });
     }
 
+    /** Wie listen, mit cue=true kommt ein kurzer Ton, sobald das Mikrofon bereit ist. */
+    @JavascriptInterface
+    public void listenWith(final int id, final String prompt, final boolean cue) {
+        cueNext = cue;
+        listen(id, prompt);
+    }
+
+    private void playCue() {
+        try {
+            if (tone == null) tone = new ToneGenerator(AudioManager.STREAM_MUSIC, 60);
+            tone.startTone(ToneGenerator.TONE_PROP_BEEP, 90);
+        } catch (Exception e) { /* ohne Ton weiter */ }
+    }
+
     @JavascriptInterface
     public void stopListening() {
         activity.runOnUiThread(() -> { if (rec != null) { try { rec.cancel(); } catch (Exception e) { } } });
@@ -227,7 +245,12 @@ public class VoiceBridge {
         if (rec == null) {
             rec = SpeechRecognizer.createSpeechRecognizer(activity);
             rec.setRecognitionListener(new RecognitionListener() {
-                @Override public void onReadyForSpeech(Bundle b) { }
+                @Override public void onReadyForSpeech(Bundle b) {
+                    // Erst jetzt ist das Mikrofon offen. Vorher Gesprochenes geht verloren,
+                    // deshalb Signal an die Web-App und auf Wunsch ein kurzer Ton.
+                    if (cueNext) { cueNext = false; playCue(); }
+                    emit(listenId, "ready", "", null);
+                }
                 @Override public void onBeginningOfSpeech() { }
                 @Override public void onRmsChanged(float v) { }
                 @Override public void onBufferReceived(byte[] b) { }
@@ -318,6 +341,7 @@ public class VoiceBridge {
     /** Aus MainActivity.onDestroy. */
     void shutdown() {
         ttsReady = false;
+        if (tone != null) { try { tone.release(); } catch (Exception e) { } tone = null; }
         if (rec != null) { try { rec.destroy(); } catch (Exception e) { } rec = null; }
         if (tts != null) {
             tts.stop();
