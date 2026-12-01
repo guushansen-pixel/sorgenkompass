@@ -89,3 +89,5 @@ v1.3 (code 4, 2026-12-01): Stimme Thorsten eingebaut (`android-src/ThorstenVoice
 Build holt AAR + Stimme aus `../second-brain/android-tts`). sherpa-onnx nicht
 auf 2.x heben (dort fehlt espeak-ng). Lichtblick hat die alte Brücke ohne
 Thorsten. Am Gerät ungetestet.
+
+Geraetetest 1.3 (2026-12-01): Thorsten im Sorgenkompass laeuft („geht“).
