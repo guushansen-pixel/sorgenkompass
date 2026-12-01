@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.3 (code 4) – 2026-12-01
+
+- **Eingebaute Stimme „Thorsten“** (Piper, CC0) über sherpa-onnx 1.13.8, wie in
+  Fundus 2.1: komplett offline, „Automatisch“ wählt Thorsten, die
+  Android-Stimmen bleiben wählbar. `ThorstenVoice.java` meldet „spoken“ erst,
+  wenn der Ton wirklich zu Ende ist (Abspielposition), damit der Fahrmodus das
+  Mikrofon nicht zu früh öffnet. Vorladen beim Start.
+- Stimmdateien aus `../second-brain/android-tts` (dort `node toolsetch-voice.mjs`).
+  APK ~96 MB, nur arm64. APKs liegen ab jetzt nicht mehr im Repo (`dist/*.apk`
+  gitignored).
+
 ## v1.2 (code 3) – 2026-11-30
 
 Nach dem Test im Auto: Sprache läuft, aber manchmal fehlen kleine Wortteile.

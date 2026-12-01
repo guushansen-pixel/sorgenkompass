@@ -521,6 +521,7 @@ const Voice = (() => {
 })();
 // Android-Stimmnamen wie "de-de-x-deb-local" lesbar machen.
 function voiceLabel(v) {
+  if (v.name === 'thorsten') return 'Thorsten – eingebaut, natürlich, offline';
   const m = /^de-(\w\w)-x-(\w+)-(local|network)$/i.exec(v.name || '');
   const land = { de: 'Deutschland', at: 'Österreich', ch: 'Schweiz' };
   if (m) return 'Stimme ' + m[2].toUpperCase() + (m[1].toLowerCase() !== 'de' ? ' (' + (land[m[1].toLowerCase()] || m[1]) + ')' : '') + (m[3] === 'network' ? ' · online' : '');
@@ -1030,14 +1031,14 @@ const RATES = [[0.9, 'Ruhig'], [1, 'Normal'], [1.1, 'Zügig'], [1.25, 'Schnell']
 const INTRO_MODES = [['aus', 'Nur Überschrift'], ['kurz', 'Kurz'], ['voll', 'Ausführlich']];
 function voiceCard(c) {
   const vs = Voice.voices();
-  const opts = '<option value="">Automatisch (beste Stimme)</option>' + vs.map(v => '<option value="' + esc(v.name) + '"' + (c.voiceName === v.name ? ' selected' : '') + '>' + esc(v.label) + '</option>').join('');
+  const opts = '<option value="">Automatisch (Thorsten, sonst beste Android-Stimme)</option>' + vs.map(v => '<option value="' + esc(v.name) + '"' + (c.voiceName === v.name ? ' selected' : '') + '>' + esc(v.label) + '</option>').join('');
   return '<div class="card"><h2>Sprache</h2>' +
     '<label class="f" style="margin-top:0">Stimme</label>' +
     (vs.length ? '<select id="v-name">' + opts + '</select>' : '<div class="small muted">' + (Voice.canSpeak() ? 'Die Stimmen werden noch geladen. Gleich nochmal öffnen.' : 'Auf diesem Gerät gibt es keine Sprachausgabe.') + '</div>') +
     '<label class="f">Tempo</label><div class="chips">' + RATES.map(r => '<button class="chip' + (+c.voiceRate === r[0] ? ' on' : '') + '" data-rate="' + r[0] + '">' + r[1] + '</button>').join('') + '</div>' +
     '<button class="block" id="v-try">🔊 Probe hören</button>' +
     '<label class="f">Erklärungen im Fahrmodus</label><div class="chips">' + INTRO_MODES.map(m => '<button class="chip' + (c.introMode === m[0] ? ' on' : '') + '" data-intro="' + m[0] + '">' + m[1] + '</button>').join('') + '</div>' +
-    '<div class="small muted" style="margin-top:8px">Klingt keine Stimme gut? Unter Android-Einstellungen → System → Sprache → Text-in-Sprache weitere deutsche Stimmen von Google laden. ' +
+    '<div class="small muted" style="margin-top:8px">Thorsten ist in die App eingebaut (Piper-Stimme, CC0) und spricht komplett offline. Die übrigen Stimmen kommen aus den Android-Einstellungen (System → Sprache → Text-in-Sprache).' +
     (Voice.canListen() ? 'Die Spracheingabe nutzt den Google-Sprachdienst; offline klappt sie, wenn dort Deutsch heruntergeladen ist.' : 'Auf diesem Gerät ist keine Spracheingabe verfügbar.') + '</div></div>';
 }
 function bindVoiceCard(c) {

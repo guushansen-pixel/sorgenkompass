@@ -84,3 +84,8 @@ segmentierte Sitzung ab Android 13). Die Brücke gibt es als Kopie auch in
 `../lichtblick/android-src/VoiceBridge.java`: Änderungen dort nachziehen.
 Selbsttest 31/31, `skDriveLongTest` grün (`skDriveTest` scheitert nur im
 data:-Browser-Snapshot an `location.hash`, auch ohne diese Änderung).
+
+v1.3 (code 4, 2026-12-01): Stimme Thorsten eingebaut (`android-src/ThorstenVoice.java`,
+Build holt AAR + Stimme aus `../second-brain/android-tts`). sherpa-onnx nicht
+auf 2.x heben (dort fehlt espeak-ng). Lichtblick hat die alte Brücke ohne
+Thorsten. Am Gerät ungetestet.
