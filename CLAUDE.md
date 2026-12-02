@@ -99,3 +99,5 @@ des Exports nicht aendern, ohne den Debrief-Skill mitzuziehen. Am Geraet
 ungetestet.
 
 v1.5 (code 6, 2026-12-02): Eingebaute Spracherkennung als Test (`KrokoListener.java`, Wahl per `setRecognizer`, cfg `recognizer`, Standard google). Pilot für Lichtblick und Fundus, erst nach Daniels Gerätetest übertragen. Am Gerät ungetestet.
+
+Geraetetest 1.5 (2026-12-02): eingebaute Erkennung laeuft gut („klappt gut“); deshalb in Lichtblick 1.4 und Fundus 2.4 als Standard uebernommen. Im Sorgenkompass bleibt Google Standard, bis Daniel anderes sagt.
