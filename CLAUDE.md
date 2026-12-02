@@ -91,3 +91,9 @@ auf 2.x heben (dort fehlt espeak-ng). Lichtblick hat die alte Brücke ohne
 Thorsten. Am Gerät ungetestet.
 
 Geraetetest 1.3 (2026-12-01): Thorsten im Sorgenkompass laeuft („geht“).
+
+Health-OS-Tagesbericht (2026-12-02): `android-src/HealthOsBridge.java` (Kopie aus
+`../health-logger`, dort das Original) liefert den heutigen Export beim
+Speichern still an HealthLog (`healthOsToday()` am Ende der Web-App). Format
+des Exports nicht aendern, ohne den Debrief-Skill mitzuziehen. Am Geraet
+ungetestet.

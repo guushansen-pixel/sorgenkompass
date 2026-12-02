@@ -145,7 +145,7 @@ function normalize(j) {
   d.inbox = (j.inbox || []).filter(x => x && x.id && typeof x.text === 'string');
   return d;
 }
-function save() { try { localStorage.setItem(KEY, JSON.stringify(db)); saveOk = true; } catch (e) { saveOk = false; } }
+function save() { try { localStorage.setItem(KEY, JSON.stringify(db)); saveOk = true; } catch (e) { saveOk = false; } healthOsPush(); }
 
 function dstr(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
 function today() { return dstr(new Date()); }
@@ -1282,6 +1282,23 @@ if (/[?&]debug=1/.test(location.search)) {
 }
 Voice.apply();
 route();
+
+// ---- Health-OS-Tagesbericht: heutigen Export still an HealthLog geben ----
+// (android-src/HealthOsBridge.java -> window.HealthOS). Ohne HealthLog passiert nichts.
+var hosTimer = 0;
+function healthOsPush() {
+  if (!window.HealthOS) return;
+  clearTimeout(hosTimer);
+  hosTimer = setTimeout(function () { try { var t = healthOsToday(); if (t) window.HealthOS.send(today(), t); } catch (e) { /* nie die App stoeren */ } }, 1500);
+}
+function healthOsToday() {
+  // nur wenn „An Claude senden“ eingeschaltet ist (Standard aus)
+  if (!db.cfg.exportOn) return '';
+  const t = today(), on = s => s && s >= t && s <= t;
+  const any = db.entries.some(e => (e.done && on(e.finished || e.created)) || (e.review && on(e.review.at)));
+  return any ? exportText(db, t, t, db.cfg.exportTitles) : '';
+}
+setTimeout(healthOsPush, 3000);   // auch beim Start: was heute schon da ist
 </script>
 </body>
 </html>

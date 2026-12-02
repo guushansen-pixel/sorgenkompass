@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.4 (code 5) – 2026-12-02
+
+- **Health-OS-Tagesbericht:** Sorgenkompass legt den heutigen Export beim Speichern still in HealthLogs Briefkasten (`android-src/HealthOsBridge.java`, Kopie aus `../health-logger`, `window.HealthOS.send`), 1,5 s verzögert, auch einmal beim Start. Ohne HealthLog passiert nichts. Der Wrapper bindet die Klasse ein und macht HealthLog per `<queries>` sichtbar. Nur wenn „An Claude senden“ eingeschaltet ist (Standard aus); Titel nur mit „Stichworte mitschicken“.
+
 ## 1.3 (code 4) – 2026-12-01
 
 - **Eingebaute Stimme „Thorsten“** (Piper, CC0) über sherpa-onnx 1.13.8, wie in
