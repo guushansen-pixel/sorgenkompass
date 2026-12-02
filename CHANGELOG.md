@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.5 (code 6) – 2026-12-02
+
+- **Eingebaute Spracherkennung (Test):** Kroko-Zipformer Deutsch, Streaming (Banafo, CC BY-SA 4.0) über sherpa-onnx 1.13.8, komplett offline. Einstellungen → Sprache → „Spracherkennung: Google (Standard) / Eingebaut, offline (Test)“. `android-src/KrokoListener.java` liefert dieselben Ereignisse wie der Google-Weg (ready, partial, heard/none); Endpunkte: 1,6 s Pause nach dem Sprechen, 6 s ohne Sprechen, höchstens 40 s. Hört ohne Anlaufzeit des Google-Dienstes zwischen den Stücken (gegen verschluckte Wortanfänge). Schreibt klein ohne Satzzeichen, Satzanfang wird großgeschrieben.
+- Modell aus `../second-brain/android-tts/asr-de` (`node toolsetch-voice.mjs` dort, SHA-256 geprüft). APK ~167 MB.
+
 ## 1.4 (code 5) – 2026-12-02
 
 - **Health-OS-Tagesbericht:** Sorgenkompass legt den heutigen Export beim Speichern still in HealthLogs Briefkasten (`android-src/HealthOsBridge.java`, Kopie aus `../health-logger`, `window.HealthOS.send`), 1,5 s verzögert, auch einmal beim Start. Ohne HealthLog passiert nichts. Der Wrapper bindet die Klasse ein und macht HealthLog per `<queries>` sichtbar. Nur wenn „An Claude senden“ eingeschaltet ist (Standard aus); Titel nur mit „Stichworte mitschicken“.

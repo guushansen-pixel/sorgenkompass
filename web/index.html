@@ -498,6 +498,8 @@ const Voice = (() => {
     // cue: kurzer Ton, sobald das Mikrofon offen ist (Anfang einer Antwort).
     async listen(prompt, cue) {
       if (this.fake()) { if (Voice.onReady) Voice.onReady(); const a = window.SK_FAKE_VOICE.shift(); return a === undefined || a === '' ? { kind: 'none', text: '', alts: [] } : { kind: 'heard', text: a, alts: [a] }; }
+      // Erkennung: Google (Standard) oder eingebaut offline (KrokoListener.java), siehe Einstellungen
+      if (NATIVE && NATIVE.setRecognizer) try { NATIVE.setRecognizer(db.cfg.recognizer || 'google'); } catch (e) {}
       if (NATIVE) { const id = seq++, p = wait(id); if (NATIVE.listenWith) NATIVE.listenWith(id, prompt || '', !!cue); else NATIVE.listen(id, prompt || ''); return p; }
       if (!SR) return { kind: 'unavailable', text: '', alts: [] };
       return new Promise(res => {
@@ -1035,14 +1037,17 @@ function voiceCard(c) {
   return '<div class="card"><h2>Sprache</h2>' +
     '<label class="f" style="margin-top:0">Stimme</label>' +
     (vs.length ? '<select id="v-name">' + opts + '</select>' : '<div class="small muted">' + (Voice.canSpeak() ? 'Die Stimmen werden noch geladen. Gleich nochmal öffnen.' : 'Auf diesem Gerät gibt es keine Sprachausgabe.') + '</div>') +
+    (NATIVE && NATIVE.krokoAvailable && NATIVE.krokoAvailable() ? '<label class="f">Spracherkennung</label><div class="chips">' + [['google', 'Google (Standard)'], ['kroko', 'Eingebaut, offline (Test)']].map(r => '<button class="chip' + ((c.recognizer || 'google') === r[0] ? ' on' : '') + '" data-rec="' + r[0] + '">' + r[1] + '</button>').join('') + '</div>' +
+      '<div class="small muted" style="margin-top:4px">Eingebaut: hört durchgehend zu und schickt nichts an Google; versteht Deutsch etwas weniger sicher und schreibt ohne Satzzeichen. Modell: Kroko (Banafo), CC BY-SA 4.0.</div>' : '') +
     '<label class="f">Tempo</label><div class="chips">' + RATES.map(r => '<button class="chip' + (+c.voiceRate === r[0] ? ' on' : '') + '" data-rate="' + r[0] + '">' + r[1] + '</button>').join('') + '</div>' +
     '<button class="block" id="v-try">🔊 Probe hören</button>' +
     '<label class="f">Erklärungen im Fahrmodus</label><div class="chips">' + INTRO_MODES.map(m => '<button class="chip' + (c.introMode === m[0] ? ' on' : '') + '" data-intro="' + m[0] + '">' + m[1] + '</button>').join('') + '</div>' +
     '<div class="small muted" style="margin-top:8px">Thorsten ist in die App eingebaut (Piper-Stimme, CC0) und spricht komplett offline. Die übrigen Stimmen kommen aus den Android-Einstellungen (System → Sprache → Text-in-Sprache).' +
-    (Voice.canListen() ? 'Die Spracheingabe nutzt den Google-Sprachdienst; offline klappt sie, wenn dort Deutsch heruntergeladen ist.' : 'Auf diesem Gerät ist keine Spracheingabe verfügbar.') + '</div></div>';
+    (Voice.canListen() ? ((c.recognizer || 'google') === 'kroko' ? 'Die Spracheingabe läuft eingebaut auf dem Handy, ohne Google.' : 'Die Spracheingabe nutzt den Google-Sprachdienst; offline klappt sie, wenn dort Deutsch heruntergeladen ist.') : 'Auf diesem Gerät ist keine Spracheingabe verfügbar.') + '</div></div>';
 }
 function bindVoiceCard(c) {
   if ($('v-name')) $('v-name').onchange = ev => { c.voiceName = ev.target.value; save(); Voice.apply(); tryVoice(); };
+  view.querySelectorAll('[data-rec]').forEach(b => b.onclick = () => { c.recognizer = b.dataset.rec; save(); view.querySelectorAll('[data-rec]').forEach(x => x.classList.toggle('on', x === b)); if (NATIVE && NATIVE.setRecognizer) NATIVE.setRecognizer(c.recognizer); });
   view.querySelectorAll('[data-rate]').forEach(b => b.onclick = () => { c.voiceRate = +b.dataset.rate; save(); Voice.apply(); view.querySelectorAll('[data-rate]').forEach(x => x.classList.toggle('on', x === b)); tryVoice(); });
   view.querySelectorAll('[data-intro]').forEach(b => b.onclick = () => { c.introMode = b.dataset.intro; c.driveIntros = c.introMode !== 'aus'; save(); view.querySelectorAll('[data-intro]').forEach(x => x.classList.toggle('on', x === b)); });
   $('v-try').onclick = tryVoice;
