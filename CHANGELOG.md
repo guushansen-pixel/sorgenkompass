@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.6 (code 7) – 2026-12-03
+
+- Neu gebaut mit dem apk-builder-Template vom 2026-12-03: **gemeinsame Sicherung über HealthLog** (ab HealthLog 1.5). Die App schickt einmal am Tag beim Öffnen still ihren Datenstand an HealthLog und kann von dort wiederhergestellt werden (`AppBackup.java`). Am App-Code nichts geändert.
+
 ## 1.5 (code 6) – 2026-12-02
 
 - **Eingebaute Spracherkennung (Test):** Kroko-Zipformer Deutsch, Streaming (Banafo, CC BY-SA 4.0) über sherpa-onnx 1.13.8, komplett offline. Einstellungen → Sprache → „Spracherkennung: Google (Standard) / Eingebaut, offline (Test)“. `android-src/KrokoListener.java` liefert dieselben Ereignisse wie der Google-Weg (ready, partial, heard/none); Endpunkte: 1,6 s Pause nach dem Sprechen, 6 s ohne Sprechen, höchstens 40 s. Hört ohne Anlaufzeit des Google-Dienstes zwischen den Stücken (gegen verschluckte Wortanfänge). Schreibt klein ohne Satzzeichen, Satzanfang wird großgeschrieben.
