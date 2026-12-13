@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.8 (code 9) – 2026-12-13
+
+- **Eingebaute Spracherkennung ist jetzt Standard** (Kroko, offline), wie schon in Lichtblick 1.4 und Fundus 2.4. Grund: Daniels Gerätetest 1.5 lief gut, und sie hört ohne Neustart-Lücke zwischen den Stücken einer langen Antwort weiter (gegen verschluckte Wortanfänge). Wer in den Einstellungen ausdrücklich „Google“ gewählt hat, behält das. Fehlt das Modell in der APK, nimmt die Brücke weiter Google.
+- Selbsttest 32/32 (neu: Standard der Spracherkennung).
+
+## 1.7 (code 8) – 2026-12-07
+
+- **Design 2026** an die gemeinsame Grundlage aus Breathe Well 2.9 angeglichen: eigene Farben auf Nachtblau, Karten ohne Rahmen, hervorgehobene Karten mit innerem Streifen, Pillen-Knöpfe, Dialoge mit Unschärfe dahinter. Akzent Blau und Petrol bleiben, Fahrmodus unverändert.
+- `VERSION` in der App stand noch auf 1.1 und zeigt jetzt die richtige Version.
+- `HealthOsBridge.history()` liest den HealthLog-Verlauf.
+
 ## 1.6 (code 7) – 2026-12-03
 
 - Neu gebaut mit dem apk-builder-Template vom 2026-12-03: **gemeinsame Sicherung über HealthLog** (ab HealthLog 1.5). Die App schickt einmal am Tag beim Öffnen still ihren Datenstand an HealthLog und kann von dort wiederhergestellt werden (`AppBackup.java`). Am App-Code nichts geändert.

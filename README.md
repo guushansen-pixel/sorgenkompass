@@ -47,6 +47,12 @@ vergleicht die geschätzte Wahrscheinlichkeit mit dem, was eingetreten ist.
   Überschrift".
 - Einstellungen → Sprache: Stimme (installierte deutsche Stimmen, Standard
   "Automatisch" = beste Qualität, offline bevorzugt), Tempo, Probe hören.
+- Einstellungen → Sprache → Spracherkennung: „Eingebaut, offline“
+  (Standard ab 1.8, Kroko-Modell in der App, schickt nichts an Google, hört
+  ohne Lücke zwischen den Stücken weiter, schreibt ohne Satzzeichen) oder
+  „Google“ (Google-Sprachdienst, versteht etwas sicherer).
+- Stimme „Thorsten“ ist eingebaut (Piper, offline) und bei „Automatisch“
+  gewählt.
 - Von der Startseite aus fragt er zuerst, worum es geht (Sorge,
   Entscheidung, Gedanke, zu viel, Notiz) und startet die passende Übung.
 
@@ -75,8 +81,10 @@ Rückblick: 1 geprüft (1× nicht eingetreten)
 Bisher eingetreten: 0 von 1 Befürchtungen
 ```
 
-Titel nur mit Häkchen "Stichworte mitschicken". Der Debrief-Skill kennt das
-Format noch nicht.
+Titel nur mit Häkchen "Stichworte mitschicken". Mit HealthLog auf dem Handy
+geht der heutige Block beim Speichern zusätzlich still in HealthLogs
+Briefkasten (`android-src/HealthOsBridge.java`). Der Debrief-Skill wertet den `STRESS`-Block
+aus; Format nicht ändern, ohne den Skill mitzuziehen.
 
 ## Datenmodell
 
@@ -92,6 +100,9 @@ Ein `localStorage`-Schlüssel `sorgenkompass.v1`:
 
 Sicherung als JSON-Text (`{ app: 'sorgenkompass', version: 1, data }`) zum
 Kopieren und Einspielen.
+Zusätzlich (ab 1.6) schickt die App einmal am Tag beim Öffnen ihren
+Datenstand still an HealthLog (`AppBackup`, ab HealthLog 1.5) und lässt sich
+von dort wiederherstellen.
 
 ## Grenzen
 

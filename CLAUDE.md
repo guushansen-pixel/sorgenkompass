@@ -103,3 +103,5 @@ v1.5 (code 6, 2026-12-02): Eingebaute Spracherkennung als Test (`KrokoListener.j
 Geraetetest 1.5 (2026-12-02): eingebaute Erkennung laeuft gut („klappt gut“); deshalb in Lichtblick 1.4 und Fundus 2.4 als Standard uebernommen. Im Sorgenkompass bleibt Google Standard, bis Daniel anderes sagt.
 
 v1.7 (code 8, 2026-12-07): Design 2026 an die gemeinsame Grundlage aus Breathe Well 2.9 angeglichen: eigene Tokens auf Nachtblau, Karten ohne Rahmen, `.card.acc`/`.card.hi` mit innerem Streifen, Pillen-Knöpfe, Modal mit Unschärfe. Akzent Blau #86AEEC und Petrol bleiben, Fahrmodus unverändert. `VERSION` auf 1.7 (stand noch auf 1.1). (1.6, code 7, war der Neubau mit AppBackup.)
+
+v1.8 (code 9, 2026-12-13): eingebaute Erkennung (Kroko) jetzt Standard (`recognizerOf(cfg)`, ausdrücklich gewähltes „google“ bleibt). CHANGELOG 1.7 nachgetragen, README zu Erkennung, Thorsten, HealthLog-Sicherung ergänzt. Selbsttest 32/32, `skDriveTest`/`skDriveLongTest` grün. APK noch nicht gebaut, am Gerät ungetestet.

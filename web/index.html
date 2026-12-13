@@ -150,12 +150,15 @@ input[type=text], input[type=date], input[type=time], textarea, select { backgro
 //         -> Ansichten -> Dialoge -> Selbsttest (skTests, ?debug=1).
 // =====================================================================
 const $ = id => document.getElementById(id);
-const VERSION = '1.7';
+const VERSION = '1.8';
 
 // ---------------------------------------------------------------- Daten
 const KEY = 'sorgenkompass.v1';
 const DEFAULT_CFG = { reviewDays: 14, worryTime: '18:00', exportOn: false, exportTitles: false, driveIntros: true,
   introMode: 'kurz', voiceName: '', voiceRate: 1 };   // introMode: aus | kurz | voll
+// Spracherkennung: ab 1.8 eingebaut (Kroko) als Standard, Google nur, wenn ausdruecklich gewaehlt.
+// Fehlt das Modell in der APK, faellt VoiceBridge.setRecognizer von selbst auf Google zurueck.
+function recognizerOf(c) { return (c && c.recognizer) || 'kroko'; }
 function freshDb() { return { schema: 1, cfg: Object.assign({}, DEFAULT_CFG), entries: [], inbox: [] }; }
 let saveOk = true;
 function loadDb() {
@@ -523,8 +526,8 @@ const Voice = (() => {
     // cue: kurzer Ton, sobald das Mikrofon offen ist (Anfang einer Antwort).
     async listen(prompt, cue) {
       if (this.fake()) { if (Voice.onReady) Voice.onReady(); const a = window.SK_FAKE_VOICE.shift(); return a === undefined || a === '' ? { kind: 'none', text: '', alts: [] } : { kind: 'heard', text: a, alts: [a] }; }
-      // Erkennung: Google (Standard) oder eingebaut offline (KrokoListener.java), siehe Einstellungen
-      if (NATIVE && NATIVE.setRecognizer) try { NATIVE.setRecognizer(db.cfg.recognizer || 'google'); } catch (e) {}
+      // Erkennung: eingebaut offline (KrokoListener.java, Standard) oder Google, siehe Einstellungen
+      if (NATIVE && NATIVE.setRecognizer) try { NATIVE.setRecognizer(recognizerOf(db.cfg)); } catch (e) {}
       if (NATIVE) { const id = seq++, p = wait(id); if (NATIVE.listenWith) NATIVE.listenWith(id, prompt || '', !!cue); else NATIVE.listen(id, prompt || ''); return p; }
       if (!SR) return { kind: 'unavailable', text: '', alts: [] };
       return new Promise(res => {
@@ -1062,13 +1065,13 @@ function voiceCard(c) {
   return '<div class="card"><h2>Sprache</h2>' +
     '<label class="f" style="margin-top:0">Stimme</label>' +
     (vs.length ? '<select id="v-name">' + opts + '</select>' : '<div class="small muted">' + (Voice.canSpeak() ? 'Die Stimmen werden noch geladen. Gleich nochmal öffnen.' : 'Auf diesem Gerät gibt es keine Sprachausgabe.') + '</div>') +
-    (NATIVE && NATIVE.krokoAvailable && NATIVE.krokoAvailable() ? '<label class="f">Spracherkennung</label><div class="chips">' + [['google', 'Google (Standard)'], ['kroko', 'Eingebaut, offline (Test)']].map(r => '<button class="chip' + ((c.recognizer || 'google') === r[0] ? ' on' : '') + '" data-rec="' + r[0] + '">' + r[1] + '</button>').join('') + '</div>' +
+    (NATIVE && NATIVE.krokoAvailable && NATIVE.krokoAvailable() ? '<label class="f">Spracherkennung</label><div class="chips">' + [['kroko', 'Eingebaut, offline (Standard)'], ['google', 'Google']].map(r => '<button class="chip' + (recognizerOf(c) === r[0] ? ' on' : '') + '" data-rec="' + r[0] + '">' + r[1] + '</button>').join('') + '</div>' +
       '<div class="small muted" style="margin-top:4px">Eingebaut: hört durchgehend zu und schickt nichts an Google; versteht Deutsch etwas weniger sicher und schreibt ohne Satzzeichen. Modell: Kroko (Banafo), CC BY-SA 4.0.</div>' : '') +
     '<label class="f">Tempo</label><div class="chips">' + RATES.map(r => '<button class="chip' + (+c.voiceRate === r[0] ? ' on' : '') + '" data-rate="' + r[0] + '">' + r[1] + '</button>').join('') + '</div>' +
     '<button class="block" id="v-try">🔊 Probe hören</button>' +
     '<label class="f">Erklärungen im Fahrmodus</label><div class="chips">' + INTRO_MODES.map(m => '<button class="chip' + (c.introMode === m[0] ? ' on' : '') + '" data-intro="' + m[0] + '">' + m[1] + '</button>').join('') + '</div>' +
     '<div class="small muted" style="margin-top:8px">Thorsten ist in die App eingebaut (Piper-Stimme, CC0) und spricht komplett offline. Die übrigen Stimmen kommen aus den Android-Einstellungen (System → Sprache → Text-in-Sprache).' +
-    (Voice.canListen() ? ((c.recognizer || 'google') === 'kroko' ? 'Die Spracheingabe läuft eingebaut auf dem Handy, ohne Google.' : 'Die Spracheingabe nutzt den Google-Sprachdienst; offline klappt sie, wenn dort Deutsch heruntergeladen ist.') : 'Auf diesem Gerät ist keine Spracheingabe verfügbar.') + '</div></div>';
+    (Voice.canListen() ? (recognizerOf(c) === 'kroko' && NATIVE && NATIVE.krokoAvailable && NATIVE.krokoAvailable() ? 'Die Spracheingabe läuft eingebaut auf dem Handy, ohne Google.' : 'Die Spracheingabe nutzt den Google-Sprachdienst; offline klappt sie, wenn dort Deutsch heruntergeladen ist.') : 'Auf diesem Gerät ist keine Spracheingabe verfügbar.') + '</div></div>';
 }
 function bindVoiceCard(c) {
   if ($('v-name')) $('v-name').onchange = ev => { c.voiceName = ev.target.value; save(); Voice.apply(); tryVoice(); };
@@ -1224,6 +1227,7 @@ function skTests() {
   finishEntry(e1, 14, '2026-11-02');
   const e2 = finishEntry(newEntry('cc', 5, 'x', '2026-11-01'), 14, '2026-11-01');
   t('finishEntry: Rückblick-Termin nur wo vorgesehen', e1.done && e1.reviewAt === '2026-11-16' && e1.finished === '2026-11-02' && e2.done && !e2.reviewAt);
+  t('Spracherkennung: eingebaut als Standard, gewählte Einstellung bleibt', recognizerOf({}) === 'kroko' && recognizerOf(freshDb().cfg) === 'kroko' && recognizerOf({ recognizer: 'google' }) === 'google');
   t('addDays über Monatsgrenze', addDays('2026-11-25', 14) === '2026-12-09' && addDays('2026-03-01', -1) === '2026-02-28');
   const e3 = finishEntry(newEntry('fs', 6, 'Kündigen', '2026-11-03'), 7, '2026-11-03'), e4 = newEntry('wf', 4, 'offen', '2026-11-03');
   t('dueReviews: fällig, sortiert, ohne offene und geprüfte', dueReviews([e1, e2, e3, e4], '2026-11-16').map(e => e.id).join() === [e3.id, e1.id].join() && dueReviews([e1, e3], '2026-11-10').length === 1 && dueReviews([e1, e3], '2026-11-09').length === 0 && dueReviews([e1], '2026-11-15').length === 0);
