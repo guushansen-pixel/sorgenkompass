@@ -108,5 +108,5 @@ v1.8 (code 9, 2026-12-13): eingebaute Erkennung (Kroko) jetzt Standard (`recogni
 
 v1.9 (code 10, 2026-12-22): Durchsicht des ganzen Codes, Fehler in Sprache, Fahrmodus und Daten behoben (Liste im CHANGELOG).
 `Voice.stop()` liefert jetzt `kind: 'stopped'` mit dem bis dahin Verstandenen; wer `listen` nutzt, muss den Text übernehmen. Werte über `setField`
-setzen, nicht `setPath`. Selbsttest 40/40, `skDriveTest`/`skDriveLongTest` grün. Java-Brücke nur geändert, **noch nicht gebaut**; APK und Gerätetest offen.
+setzen, nicht `setPath`. Selbsttest 40/40, `skDriveTest`/`skDriveLongTest` grün. Release-APK gebaut und am 2026-12-23 per adb als Update auf den Pixel installiert (Version bestätigt, App dabei nicht gestartet). Gerätetest offen, kein GitHub-Release.
 `VoiceBridge.java`/`KrokoListener.java`: Änderungen in Lichtblick und Fundus nachziehen, falls dort gleich.
