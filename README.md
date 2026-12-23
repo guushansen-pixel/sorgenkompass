@@ -41,7 +41,8 @@ vergleicht die geschätzte Wahrscheinlichkeit mit dem, was eingetreten ist.
   auch die Alternativ-Erkennungen des Sprachdienstes. Befehle als kurze
   ganze Antwort, Füllwörter egal: "weiter"/"überspringen", "nochmal",
   "stopp". Schon Ausgefülltes wird übersprungen; Stress vorher und nachher
-  fragt er immer. Ohne Antwort fragt er einmal nach, dann geht er weiter.
+  fragt er immer. Ohne Antwort fragt er einmal nach, dann geht er weiter; nach
+  drei Fragen ohne Antwort oder im Hintergrund hält er an.
 - Erklärungen im Fahrmodus: "Kurz" (Standard, je Schritt ein Satz fürs
   Auto, Feld `vi` in `TYPES`), "Ausführlich" (ganze Erklärung) oder "Nur
   Überschrift".
@@ -97,6 +98,9 @@ Ein `localStorage`-Schlüssel `sorgenkompass.v1`:
               reviewAt, review: { happened: nein|teils|ja, sev, note, at }, stepDone }],
   inbox: [{ id, text, created, done }] }
 ```
+
+Ist der gespeicherte Stand unlesbar, hebt die App den Rohtext unter
+`sorgenkompass.v1.defekt` auf.
 
 Sicherung als JSON-Text (`{ app: 'sorgenkompass', version: 1, data }`) zum
 Kopieren und Einspielen.

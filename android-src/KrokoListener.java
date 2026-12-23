@@ -110,7 +110,9 @@ class KrokoListener {
                 float[] f = new float[buf.length];
                 while (session == id) {
                     int n = rec.read(buf, 0, buf.length);
-                    if (n <= 0) continue;
+                    // Mikrofon weg (z. B. Anruf): beenden statt endlos im Kreis zu laufen
+                    if (n < 0) throw new IllegalStateException("AudioRecord.read " + n);
+                    if (n == 0) continue;
                     float[] chunk = n == f.length ? f : new float[n];
                     for (int i = 0; i < n; i++) chunk[i] = buf[i] / 32768f;
                     stream.acceptWaveform(chunk, RATE);
@@ -125,7 +127,7 @@ class KrokoListener {
                 }
             } catch (Throwable e) {
                 Log.e("KrokoListener", "Zuhoeren", e);
-                if (session == id) { session = 0; out.emit(id, "unavailable", ""); }
+                if (session == id) { session = 0; out.emit(id, last.isEmpty() ? "unavailable" : "heard", last); }
             } finally {
                 if (rec != null) { try { rec.stop(); } catch (Exception ignored) { } rec.release(); }
                 if (stream != null) { try { stream.release(); } catch (Exception ignored) { } }

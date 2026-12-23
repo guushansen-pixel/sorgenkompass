@@ -88,7 +88,7 @@ public class VoiceBridge {
         }
     }
 
-    /** Erkennung waehlen: "kroko" (eingebaut, offline) oder "google" (Standard). */
+    /** Erkennung waehlen: "kroko" (eingebaut, offline, Standard der Web-App) oder "google". */
     @JavascriptInterface
     public void setRecognizer(String which) {
         useKroko = "kroko".equals(which) && kroko != null;
@@ -288,7 +288,9 @@ public class VoiceBridge {
     @JavascriptInterface
     public void stopListening() {
         if (kroko != null) kroko.stop();
-        activity.runOnUiThread(() -> { if (rec != null) { try { rec.cancel(); } catch (Exception e) { } } });
+        // listen() startet auf dem UI-Thread: dort nochmal stoppen, sonst oeffnet ein
+        // gerade erst angefordertes Zuhoeren das Mikrofon nach dem Stopp.
+        activity.runOnUiThread(() -> { pendingPrompt = null; if (kroko != null) kroko.stop(); if (rec != null) { try { rec.cancel(); } catch (Exception e) { } } });
     }
 
     private void startRecognizer(final int id) {
@@ -392,6 +394,8 @@ public class VoiceBridge {
     /** Aus MainActivity.onDestroy. */
     void shutdown() {
         ttsReady = false;
+        if (kroko != null) kroko.stop();
+        if (thorsten != null) thorsten.stop();
         if (tone != null) { try { tone.release(); } catch (Exception e) { } tone = null; }
         if (rec != null) { try { rec.destroy(); } catch (Exception e) { } rec = null; }
         if (tts != null) {

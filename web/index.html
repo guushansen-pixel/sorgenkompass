@@ -150,7 +150,7 @@ input[type=text], input[type=date], input[type=time], textarea, select { backgro
 //         -> Ansichten -> Dialoge -> Selbsttest (skTests, ?debug=1).
 // =====================================================================
 const $ = id => document.getElementById(id);
-const VERSION = '1.8';
+const VERSION = '1.9';
 
 // ---------------------------------------------------------------- Daten
 const KEY = 'sorgenkompass.v1';
@@ -160,17 +160,22 @@ const DEFAULT_CFG = { reviewDays: 14, worryTime: '18:00', exportOn: false, expor
 // Fehlt das Modell in der APK, faellt VoiceBridge.setRecognizer von selbst auf Google zurueck.
 function recognizerOf(c) { return (c && c.recognizer) || 'kroko'; }
 function freshDb() { return { schema: 1, cfg: Object.assign({}, DEFAULT_CFG), entries: [], inbox: [] }; }
-let saveOk = true;
+let saveOk = true, dataBroken = false;
 function loadDb() {
-  try { const j = JSON.parse(localStorage.getItem(KEY)); if (j && Array.isArray(j.entries)) return normalize(j); } catch (e) {}
+  let raw = null;
+  try { raw = localStorage.getItem(KEY); const j = JSON.parse(raw); if (j && Array.isArray(j.entries)) return normalize(j); } catch (e) {}
+  // Unlesbarer Datenstand: Rohtext beiseitelegen, sonst ueberschreibt ihn das naechste Speichern.
+  if (raw) { dataBroken = true; try { if (!localStorage.getItem(KEY + '.defekt')) localStorage.setItem(KEY + '.defekt', raw); } catch (e) {} }
   return freshDb();
 }
+// Kennungen stehen ungeprueft in HTML-Attributen: Fremdes aus einer Sicherung ersetzen.
+function safeId(id) { return /^[\w-]+$/.test(id) ? id : uid(); }
 function normalize(j) {
   const d = freshDb();
   d.cfg = Object.assign(d.cfg, j.cfg || {});
   if (j.cfg && j.cfg.introMode === undefined && j.cfg.driveIntros === false) d.cfg.introMode = 'aus';   // v1.0-Einstellung übernehmen
-  d.entries = (j.entries || []).filter(e => e && e.id && TYPES[e.type]).map(e => Object.assign({ data: {}, done: false }, e));
-  d.inbox = (j.inbox || []).filter(x => x && x.id && typeof x.text === 'string');
+  d.entries = (j.entries || []).filter(e => e && e.id && TYPES[e.type]).map(e => Object.assign({ done: false }, e, { id: safeId(e.id), data: e.data && typeof e.data === 'object' ? e.data : {} }));
+  d.inbox = (j.inbox || []).filter(x => x && x.id && typeof x.text === 'string').map(x => Object.assign({}, x, { id: safeId(x.id) }));
   return d;
 }
 function save() { try { localStorage.setItem(KEY, JSON.stringify(db)); saveOk = true; } catch (e) { saveOk = false; } healthOsPush(); }
@@ -230,7 +235,7 @@ const TYPES = {
       { h: 'Was kostet das Nichtstun?', vi: 'Was kostet es dich, wenn alles so bleibt?', intro: 'Wenn du es nicht tust und alles so bleibt: Wie sieht dein Leben dann aus? Denk an Gefühl, Geld und Körper. Diese Kosten übersieht man leicht, weil sie sich langsam ansammeln.',
         fields: [{ k: 'c6', t: 'area', label: 'In 6 Monaten' }, { k: 'c12', t: 'area', label: 'In 1 Jahr' }, { k: 'c36', t: 'area', label: 'In 3 Jahren' }] },
       { h: 'Entscheiden', vi: 'Jetzt entscheidest du.', intro: 'Leg die drei Seiten nebeneinander: Befürchtungen mit Vorbeugen und Reparieren, den Nutzen eines Versuchs und die Kosten des Nichtstuns.',
-        fields: [{ k: 'decision', t: 'chips', label: 'Wie entscheidest du dich?', opts: ['Ich mache es', 'Ich teste es im Kleinen', 'Ich warte bewusst', 'Ich lasse es'], vk: [['mache', 'machen', 'tue es', 'ja'], ['test', 'klein', 'probier'], ['warte', 'später', 'abwarten'], ['lasse', 'lass', 'nicht machen', 'nein']], vorder: [1, 2, 3, 0] }, PROB].concat(END) }]
+        fields: [{ k: 'decision', t: 'chips', label: 'Wie entscheidest du dich?', opts: ['Ich mache es', 'Ich teste es im Kleinen', 'Ich warte bewusst', 'Ich lasse es'], vk: [['mache', 'machen', 'tue es', 'ja'], ['test', 'klein', 'probier'], ['warte', 'später', 'abwarten', 'noch nicht'], ['lasse', 'lass', 'nicht machen', 'mache es nicht', 'mach es nicht', 'mache das nicht', 'mach das nicht', 'mache ich nicht', 'tue es nicht', 'nicht tun', 'lieber nicht', 'eher nicht', 'nein']], vorder: [1, 2, 3, 0] }, PROB].concat(END) }]
   },
   wf: {
     name: 'Sorgen-Formel', short: 'Sorgen-Formel', review: true, ic: '🌧',
@@ -299,7 +304,8 @@ function newEntry(type, s0, title, now) {
   return e;
 }
 function finishEntry(e, reviewDays, now) {
-  e.done = true; e.finished = now || today();
+  e.done = true;
+  if (!e.finished) e.finished = now || today();   // spaeteres Bearbeiten zaehlt nicht als neue Uebung
   if (TYPES[e.type].review && !e.review && !e.reviewAt) e.reviewAt = addDays(e.finished, reviewDays);
   return e;
 }
@@ -329,6 +335,16 @@ function stressDelta(entries) {
   });
   Object.keys(out).forEach(k => { const o = out[k]; o.before = Math.round(o.before / o.n * 10) / 10; o.after = Math.round(o.after / o.n * 10) / 10; });
   return out;
+}
+// Hat der Eintrag eigene Angaben? Stress vorher und Vorgabewerte zaehlen nicht.
+function hasContent(e) {
+  const has = (f, v) => f.t === 'range' ? !!f.nodef && v !== undefined : f.t === 'list' ? (v || []).some(row => row && f.sub.some(sf => has(sf, row[sf.k]))) : hasValue(v);
+  return TYPES[e.type].steps.some(st => st.fields.some(f => has(f, e.data[f.k])));
+}
+// Wert setzen; ein geaenderter naechster Schritt ist wieder offen.
+function setField(e, path, v) {
+  if (path === 'next' && e.stepDone && v !== e.data.next) delete e.stepDone;
+  setPath(e.data, path, v);
 }
 function openSteps(entries) {
   return entries.filter(e => e.done && e.data.next && !e.stepDone)
@@ -406,16 +422,18 @@ function cmdFrom(text, alts) {
 }
 // Endsignal am Schluss einer langen Antwort: "... fertig" / "... das war's".
 // Liefert { text, end } mit dem Text ohne das Signal.
-const END_RE = /[\s,.]*(?:so[\s,]+)?(?:fertig|ich bin fertig|das wars|das war's|das war es|das war alles|ende der antwort|antwort ende|punkt fertig)[\s.!]*$/i;
+const END_RE = /(?:^|[\s,.]+)(?:so[\s,]+)?(?:ich bin fertig|fertig|das wars|das war's|das war es|das war alles|ende der antwort|antwort ende|punkt fertig)[\s.!]*$/i;
+// "... ist noch nicht fertig", "ich bin so fertig": gehoert zur Antwort, kein Endsignal.
+const NO_END_RE = /(?:^|\s)(?:nicht|nie|niemals|kaum|halb|noch|bald|rechtzeitig|mich|ist|sind|wird|werde|werden|fix und|bin (?:so|total|völlig|echt|einfach|ganz))\s+fertig[\s.!]*$/i;
 function endMark(t) {
   const s = String(t || '').trim();
-  if (END_RE.test(s)) return { text: s.replace(END_RE, '').trim(), end: true };
+  if (END_RE.test(s) && !NO_END_RE.test(s)) return { text: s.replace(END_RE, '').trim(), end: true };
   return { text: s, end: false };
 }
 function parseYesNo(t) {
-  const n = norm(t);
+  const n = norm(t).replace(/ (kein problem|keine frage|kein thema|warum nicht|auf jeden fall) /g, ' ja ');
   if (/ (nein|nee|nö|ne|nicht|noch nicht|kein|keine) /.test(n)) return false;
-  if (/ (ja|jo|jep|jawohl|genau|klar|richtig|stimmt|okay|ok|gerne|sicher) /.test(n)) return true;
+  if (/ (ja|jo|jep|jawohl|genau|klar|richtig|stimmt|okay|ok|gerne|sicher|natürlich|doch|absolut|definitiv) /.test(n)) return true;
   return null;
 }
 // "ein/eine" nur als ganze Antwort: "eine Sieben" soll 7 sein, nicht 1.
@@ -426,7 +444,7 @@ function parseNumber(t) {
   const n = norm(t), d = n.match(/-?\d+([.,]\d+)?/);
   if (d) return Math.round(parseFloat(d[0].replace(',', '.')));
   if (/ (halb|hälfte|fifty fifty) /.test(n)) return 50;
-  if (/^ (ein|eine|einer) $/.test(n)) return 1;
+  if (/^ (ein|eine|einer|einem|einen) $/.test(n)) return 1;
   for (const w of n.trim().split(' ')) {
     if (w in NUMW) return NUMW[w];
     const m = w.match(/^(ein|zwei|drei|vier|fünf|sechs|sieben|acht|neun)und(zwanzig|dreißig|vierzig|fünfzig|sechzig|siebzig|achtzig|neunzig)$/);
@@ -435,16 +453,51 @@ function parseNumber(t) {
   return null;
 }
 const WDAYS = ['sonntag', 'montag', 'dienstag', 'mittwoch', 'donnerstag', 'freitag', 'samstag'];
+const MONTHS = ['januar', 'februar', 'märz', 'april', 'mai', 'juni', 'juli', 'august', 'september', 'oktober', 'november', 'dezember'];
+// Gesprochene Ordnungszahlen 1-31 ("fünfzehnten", "vierundzwanzigster"): die
+// eingebaute Erkennung schreibt Zahlen als Woerter.
+const ORDW = (() => {
+  const o = {}, w = Object.keys(NUMW);
+  for (let i = 1; i <= 31; i++) {
+    const z = i % 10, tens = i > 20 && z ? (z === 1 ? 'ein' : w.find(k => NUMW[k] === z)) + 'und' + w.find(k => NUMW[k] === i - z) : w.find(k => NUMW[k] === i);
+    const stem = { 1: 'erst', 3: 'dritt', 7: 'siebt', 8: 'acht' }[i] || tens + (i < 20 ? 't' : 'st');
+    ['e', 'en', 'er', 'es'].forEach(x => { o[stem + x] = i; });
+  }
+  return o;
+})();
+// Naechstes Datum mit diesem Tag (und Monat 1-12); null, wenn es das nicht gibt.
+function nextDay(now, day, month) {
+  const y = +now.slice(0, 4), m = +now.slice(5, 7) - 1;
+  for (let i = 0; i < 13; i++) {
+    const d = new Date(y, m + i, day, 12);
+    if (d.getDate() === day && (!month || d.getMonth() === month - 1) && dstr(d) >= now) return dstr(d);
+  }
+  return null;
+}
 function parseDate(t, now) {
   const n = norm(t);
   if (/ übermorgen /.test(n)) return addDays(now, 2);
-  if (/ morgen /.test(n)) return addDays(now, 1);
+  if (/ in (\S+ )+(stunde|stunden|minuten) /.test(n)) return now;
+  const m = n.match(/ in (ein paar|\S+) (tag|tagen|woche|wochen|monat|monaten) /);
+  if (m) {
+    const k = m[1] === 'ein paar' ? 3 : parseNumber(m[1]);
+    if (k !== null && m[2][0] === 'm') { const d = new Date(now + 'T12:00'), day = d.getDate(); d.setMonth(d.getMonth() + k); if (d.getDate() !== day) d.setDate(0); return dstr(d); }
+    if (k !== null) return addDays(now, k * (m[2][0] === 'w' ? 7 : 1));
+  }
   if (/ heute /.test(n)) return now;
-  if (/ nächste woche /.test(n)) return addDays(now, 7);
-  const m = n.match(/ in (\S+) (tag|tagen|woche|wochen) /);
-  if (m) { const k = parseNumber(m[1]); if (k !== null) return addDays(now, k * (m[2][0] === 'w' ? 7 : 1)); }
-  const wd = WDAYS.findIndex(w => n.indexOf(' ' + w) >= 0);
-  if (wd >= 0) { const cur = new Date(now + 'T12:00').getDay(); return addDays(now, ((wd - cur + 7) % 7) || 7); }
+  // "Montag morgen" meint Montag frueh, "morgen, Mittwoch" meint morgen.
+  const cur = new Date(now + 'T12:00').getDay(), wd = WDAYS.findIndex(w => n.indexOf(' ' + w) >= 0), mo = n.indexOf(' morgen ');
+  if (mo >= 0 && (wd < 0 || mo < n.indexOf(' ' + WDAYS[wd]))) return addDays(now, 1);
+  const dm = String(t || '').match(/(\d{1,2})\.\s*(\d{1,2})(?!\d)/);
+  if (dm) return nextDay(now, +dm[1], +dm[2]);
+  const words = n.trim().split(' '), mi = words.findIndex(w => MONTHS.indexOf(w) >= 0);
+  const dayOf = w => w === undefined ? null : ORDW[w] || (/^\d{1,2}$/.test(w) ? +w : null);
+  if (mi > 0 && dayOf(words[mi - 1])) return nextDay(now, dayOf(words[mi - 1]), MONTHS.indexOf(words[mi]) + 1);
+  const am = words.findIndex((w, i) => /^(am|zum|den)$/.test(w) && dayOf(words[i + 1]));
+  if (am >= 0) return nextDay(now, dayOf(words[am + 1]));
+  if (/ nächste woche /.test(n)) return addDays(now, wd >= 0 ? 7 - (cur + 6) % 7 + (wd + 6) % 7 : 7);
+  if (wd >= 0) return addDays(now, ((wd - cur + 7) % 7) || 7);
+  if (/ wochenende /.test(n)) return addDays(now, (6 - cur + 7) % 7);
   return null;
 }
 // Welche Option ist gemeint? vk: Stichworte je Option, vorder: Pruefreihenfolge.
@@ -478,11 +531,11 @@ function fieldQuestion(f, opts) {
 // Antworten) ersetzt fuer den Test Mikrofon und Lautsprecher.
 const NATIVE = window.SkAndroid;
 const Voice = (() => {
-  let seq = 1, rec = null; const waits = {};
+  let seq = 1, rec = null, heard = ''; const waits = {};   // heard = letzter Zwischenstand
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   // kind 'partial' = Zwischenstand beim Zuhoeren (nur anzeigen), sonst Ende.
   window.skVoice = (id, kind, text, alts) => {
-    if (kind === 'partial') { if (waits[id] && Voice.onPartial) Voice.onPartial(text); return; }
+    if (kind === 'partial') { if (waits[id]) { heard = text; if (Voice.onPartial) Voice.onPartial(text); } return; }
     if (kind === 'ready') { if (waits[id] && Voice.onReady) Voice.onReady(); return; }
     const w = waits[id]; if (w) { delete waits[id]; w({ kind, text, alts: Array.isArray(alts) ? alts : [] }); }
   };
@@ -499,7 +552,9 @@ const Voice = (() => {
     canListen() { return this.fake() || !!NATIVE || !!SR; },
     canSpeak() { return this.fake() || !!NATIVE || !!window.speechSynthesis; },
     // Gewaehlte Stimme und Tempo an das Handy weitergeben.
-    apply() { if (NATIVE && NATIVE.setVoice) try { NATIVE.setVoice(db.cfg.voiceName || '', +db.cfg.voiceRate || 1, 1); } catch (e) {} },
+    apply() { if (NATIVE && NATIVE.setVoice) try { NATIVE.setVoice(db.cfg.voiceName || '', +db.cfg.voiceRate || 1, 1); } catch (e) {} this.applyRecognizer(); },
+    // Erkennung: eingebaut offline (KrokoListener.java, Standard) oder Google. Frueh setzen, die Bruecke laedt das Modell vor.
+    applyRecognizer() { if (NATIVE && NATIVE.setRecognizer) try { NATIVE.setRecognizer(recognizerOf(db.cfg)); } catch (e) {} },
     // Deutsche Stimmen: [{ name, label, net, cur }]
     voices() {
       if (NATIVE && NATIVE.voices) { try { return JSON.parse(NATIVE.voices()).map(v => ({ name: v.name, label: voiceLabel(v), net: v.net, cur: v.cur, q: v.quality })); } catch (e) { return []; } }
@@ -523,20 +578,21 @@ const Voice = (() => {
       });
     },
     // Hoert EIN Stueck bis zur naechsten Pause. Liefert { kind, text, alts }.
+    // Nach stop() ist kind 'stopped' und text das bis dahin Verstandene.
     // cue: kurzer Ton, sobald das Mikrofon offen ist (Anfang einer Antwort).
     async listen(prompt, cue) {
       if (this.fake()) { if (Voice.onReady) Voice.onReady(); const a = window.SK_FAKE_VOICE.shift(); return a === undefined || a === '' ? { kind: 'none', text: '', alts: [] } : { kind: 'heard', text: a, alts: [a] }; }
-      // Erkennung: eingebaut offline (KrokoListener.java, Standard) oder Google, siehe Einstellungen
-      if (NATIVE && NATIVE.setRecognizer) try { NATIVE.setRecognizer(recognizerOf(db.cfg)); } catch (e) {}
+      heard = '';
+      this.applyRecognizer();
       if (NATIVE) { const id = seq++, p = wait(id); if (NATIVE.listenWith) NATIVE.listenWith(id, prompt || '', !!cue); else NATIVE.listen(id, prompt || ''); return p; }
       if (!SR) return { kind: 'unavailable', text: '', alts: [] };
       return new Promise(res => {
         let got = '', alts = [], done = false; rec = new SR(); rec.lang = 'de-DE'; rec.interimResults = true; rec.maxAlternatives = 5;
         rec.onresult = ev => {
           const r = ev.results[ev.results.length - 1];
-          if (r.isFinal) { got = r[0].transcript; alts = Array.from(r).map(a => a.transcript); } else if (Voice.onPartial) Voice.onPartial(r[0].transcript);
+          if (r.isFinal) { got = r[0].transcript; alts = Array.from(r).map(a => a.transcript); } else { heard = r[0].transcript; if (Voice.onPartial) Voice.onPartial(heard); }
         };
-        rec.onerror = ev => { if (!done) { done = true; res({ kind: ev.error === 'not-allowed' || ev.error === 'service-not-allowed' ? 'unavailable' : 'none', text: '', alts: [] }); } };
+        rec.onerror = ev => { if (!done) { done = true; res(ev.error === 'aborted' ? { kind: 'stopped', text: heard, alts: [] } : { kind: ev.error === 'not-allowed' || ev.error === 'service-not-allowed' ? 'unavailable' : 'none', text: '', alts: [] }); } };
         rec.onend = () => { if (!done) { done = true; res(got ? { kind: 'heard', text: got, alts } : { kind: 'none', text: '', alts: [] }); } };
         rec.onstart = () => { if (Voice.onReady) Voice.onReady(); };
         try { rec.start(); } catch (e) { done = true; res({ kind: 'unavailable', text: '', alts: [] }); }
@@ -545,7 +601,7 @@ const Voice = (() => {
     stop() {
       if (NATIVE) { NATIVE.stopSpeaking(); if (NATIVE.stopListening) NATIVE.stopListening(); } else if (window.speechSynthesis) speechSynthesis.cancel();
       if (rec) try { rec.abort(); } catch (e) {}
-      Object.keys(waits).forEach(id => window.skVoice(+id, 'stopped', ''));
+      Object.keys(waits).forEach(id => window.skVoice(+id, 'stopped', heard)); heard = '';
     }
   };
 })();
@@ -575,7 +631,7 @@ function fieldHtml(f, d, path) {
     case 'range': {
       const shown = v === undefined ? (f.def !== undefined ? f.def : Math.round((f.min + f.max) / 2 / f.step) * f.step) : v;
       return lab + '<input type="range" data-k="' + path + '" data-t="num" min="' + f.min + '" max="' + f.max + '" step="' + f.step + '" value="' + shown + '">' +
-        (f.nodef && v === undefined ? '<div class="small muted" data-hint="' + path + '">Noch nicht geschätzt: Regler bewegen.</div>' : '');
+        (f.nodef && v === undefined ? '<div class="small muted" data-hint="' + path + '">Noch nicht geschätzt: Regler antippen oder bewegen.</div>' : '');
     }
     case 'check': return '<label class="c"><input type="checkbox" data-k="' + path + '" data-t="bool"' + (v ? ' checked' : '') + '><span>' + esc(f.label) + '</span></label>';
     case 'chips': {
@@ -615,18 +671,28 @@ async function dictate(btn, onPiece) {
     if (i === 0) { toast('Einen Moment …', 4000); Voice.onReady = () => { Voice.onReady = null; toast('Jetzt sprechen … Pausen sind okay. Zum Beenden still sein oder ■ tippen.', 4000); }; }
     const r = await Voice.listen('', i === 0);
     Voice.onPartial = null; Voice.onReady = null;
+    // Mit dem Knopf beendet (oder Seite verlassen): das gerade Gesagte noch uebernehmen.
+    if (r.kind === 'stopped' && r.text) onPiece(endMark(r.text).text, i > 0);
     if (DIC.btn !== btn) break;
     if (r.kind === 'unavailable') { toast('Spracheingabe ist auf diesem Gerät nicht verfügbar.'); break; }
     if (r.kind !== 'heard') break;
-    const m = endMark(r.text); if (m.text) onPiece(m.text);
+    const m = endMark(r.text); if (m.text) onPiece(m.text, i > 0);
     if (m.end || Voice.fake()) break;
   }
   if (DIC.btn === btn) DIC.btn = null;
   btn.classList.remove('rec'); btn.textContent = '🎤';
-  const t = $('toast'); if (t && /^(„|Ich höre)/.test(t.textContent)) t.hidden = true;
+  const t = $('toast'); if (t && /^(„|Einen Moment|Jetzt sprechen)/.test(t.textContent)) t.hidden = true;
 }
 function micBtn(path) { return Voice.canListen() ? '<button class="mic" data-mic="' + path + '" aria-label="Diktieren">🎤</button>' : ''; }
-function appendText(old, add) { old = String(old || '').trim(); add = String(add || '').trim(); if (!add) return old; return old ? old + (/[.!?]$/.test(old) ? ' ' : ', ') + add : add.charAt(0).toUpperCase() + add.slice(1); }
+function stopDictation() { if (DIC.btn) { DIC.btn = null; Voice.stop(); } }
+// Die eingebaute Erkennung schreibt jedes Stueck am Anfang gross. Mitten im Satz wieder klein.
+function midCase(t) { return NATIVE && NATIVE.krokoAvailable && NATIVE.krokoAvailable() && recognizerOf(db.cfg) === 'kroko' ? t.charAt(0).toLowerCase() + t.slice(1) : t; }
+// flow: naechstes Stueck derselben Aufnahme (nach einer Denkpause), ohne Komma anhaengen.
+function appendText(old, add, flow) {
+  old = String(old || '').trim(); add = String(add || '').trim(); if (!add) return old;
+  if (!old) return add.charAt(0).toUpperCase() + add.slice(1);
+  return /[.!?]$/.test(old) ? old + ' ' + add : old + (flow ? ' ' : ', ') + midCase(add);
+}
 function fieldText(f, v) {
   if (!hasValue(v)) return '';
   if (f.t === 'range') return v + (f.unit || '');
@@ -641,18 +707,20 @@ function bindForm(root, e, onRerender) {
   root.addEventListener('input', ev => {
     const el = ev.target, k = el.dataset.k; if (!k) return;
     let v = el.dataset.t === 'num' ? +el.value : el.dataset.t === 'bool' ? el.checked : el.value;
-    setPath(e.data, k, v); save();
+    setField(e, k, v); save();
     const show = root.querySelector('[data-show="' + k + '"]');
     if (show) { const f = findField(e, k); show.textContent = rangeShow(f, v); }
     const hint = root.querySelector('[data-hint="' + k + '"]'); if (hint) hint.remove();
   });
   root.addEventListener('change', ev => { if (ev.target.dataset.t === 'bool') { setPath(e.data, ev.target.dataset.k, ev.target.checked); save(); } });
   root.addEventListener('click', ev => {
+    // Regler angetippt, ohne ihn zu bewegen: Der angezeigte Wert gilt als gewaehlt.
+    if (ev.target.type === 'range' && getPath(e.data, ev.target.dataset.k) === undefined) { ev.target.dispatchEvent(new Event('input', { bubbles: true })); return; }
     const b = ev.target.closest('button'); if (!b) return;
     if (b.dataset.mic) {
       const k = b.dataset.mic;
-      dictate(b, text => {
-        const v = appendText(getPath(e.data, k), text); setPath(e.data, k, v); save();
+      dictate(b, (text, flow) => {
+        const v = appendText(getPath(e.data, k), text, flow); setField(e, k, v); save();
         const el = root.querySelector('[data-k="' + k + '"]'); if (el) el.value = v;
       });
     } else if (b.dataset.chip) {
@@ -693,10 +761,11 @@ const LOGO = '<svg viewBox="24 24 60 60" aria-hidden="true"><path fill="#86AEEC"
 
 VIEWS.home = () => {
   const due = dueReviews(db.entries, today()), open = db.inbox.filter(x => !x.done), steps = openSteps(db.entries);
-  const unfinished = db.entries.filter(e => !e.done).sort((a, b) => a.created < b.created ? 1 : -1);
+  const unfinished = db.entries.filter(e => !e.done).reverse().sort((a, b) => a.created < b.created ? 1 : -1);
   const q = quote(db.entries), wt = isWorryTime(nowHM(), db.cfg.worryTime);
   let h = '';
   if (!saveOk) h += '<div class="card hi small">Speichern klappt gerade nicht. Bitte eine Sicherung anlegen.</div>';
+  if (dataBroken) h += '<div class="card hi small">Die gespeicherten Daten waren nicht lesbar. Der alte Stand ist beiseitegelegt und wird nicht überschrieben. Du kannst eine Sicherung einspielen (Einstellungen → Daten).</div>';
   if (due.length) h += '<div class="card hi"><h2>Rückblick fällig</h2><div class="small muted">Du hast dir Sorgen gemacht. Wie ist es ausgegangen?</div>' +
     due.slice(0, 3).map(e => '<div class="item tap" data-rev="' + e.id + '"><div class="grow"><div>' + esc(short(e.data.title || TYPES[e.type].name, 70)) + '</div><div class="small muted">' + TYPES[e.type].short + ' vom ' + dShort(e.created) + '</div></div><button class="small primary">Prüfen</button></div>').join('') +
     (due.length > 3 ? '<div class="small muted">… und ' + (due.length - 3) + ' weitere</div>' : '') + '</div>';
@@ -731,9 +800,11 @@ VIEWS.home = () => {
   $('go-inbox').onclick = () => go('inbox');
   if ($('drive-home')) $('drive-home').onclick = driveHome;
   if ($('qn-mic')) $('qn-mic').onclick = async () => {
-    let got = false;
-    await dictate($('qn-mic'), text => { $('qn').value = appendText($('qn').value, text); got = true; });
-    if (got && $('qn') && $('qn').value.trim()) { add(); toast('Für die Sorgenzeit abgelegt.'); }
+    let got = false; const el = $('qn');   // festhalten: die Seite kann waehrenddessen gewechselt haben
+    await dictate($('qn-mic'), (text, flow) => { el.value = appendText(el.value, text, flow); got = true; });
+    if (!got || !el.value.trim()) return;
+    db.inbox.push({ id: uid(), text: el.value.trim(), created: today() }); save(); toast('Für die Sorgenzeit abgelegt.');
+    const cur = (location.hash || '#home').slice(1); if (cur === 'home' || cur === 'inbox') render(cur);
   };
   if ($('exp')) $('exp').onclick = exportDialog;
 };
@@ -818,7 +889,7 @@ function renderEntryView(e) {
 const D = { on: false, id: null, skipReq: false };
 const tick = () => new Promise(r => setTimeout(r, 30));
 function dShow(sel, txt) { $(sel).textContent = txt || ''; }
-function openDrive(stepTxt) { D.on = true; D.skipReq = false; D.hinted = false; D.acc = ''; Voice.apply(); $('drive').hidden = false; dShow('d-step', stepTxt); dShow('d-q', ''); dShow('d-state', ''); dShow('d-last', ''); }
+function openDrive(stepTxt) { D.on = true; D.silent = 0; D.skipReq = false; D.hinted = false; D.acc = ''; Voice.apply(); $('drive').hidden = false; dShow('d-step', stepTxt); dShow('d-q', ''); dShow('d-state', ''); dShow('d-last', ''); }
 function stopDrive() { if (!D.on && $('drive').hidden) return; D.on = false; D.id = null; Voice.stop(); $('drive').hidden = true; }
 $('d-stop').onclick = stopDrive;
 $('d-skip').onclick = () => { D.skipReq = true; Voice.stop(); };
@@ -827,7 +898,7 @@ async function say(text) { if (!D.on) return; dShow('d-state', 'Ich lese vor …
 // long: freie Antwort. Dann hoert die App nach jeder Pause weiter zu und setzt
 // die Stuecke zusammen, bis "fertig" kommt oder es einige Sekunden still bleibt.
 // So schneidet eine Denkpause die Antwort nicht mehr ab.
-const LONG_MAX = 8;
+const LONG_MAX = 25;   // Sicherung gegen endloses Zuhoeren (Radio); beendet wird sonst durch Stille
 async function ask(q, long) {
   let pre = '';
   for (let tries = 0; tries < 4; tries++) {
@@ -836,15 +907,25 @@ async function ask(q, long) {
     if (!D.on) return { cmd: 'stop' };
     if (D.skipReq) { D.skipReq = false; return { cmd: 'skip' }; }
     const r = await hear();
-    if (r.cmd) return r;
+    if (r.cmd) {
+      // Knopf gedrueckt, waehrend die Antwort lief: bei freien Antworten das Gesagte behalten.
+      const said = long && r.text && !cmdFrom(r.text) ? endMark(r.text).text : '';
+      return r.cmd === 'skip' && said ? { text: said, alts: [] } : { cmd: r.cmd, text: said };
+    }
     if (r.kind === 'heard') {
+      D.silent = 0;
       const c = cmdFrom(r.text, r.alts);
       if (c === 'repeat') { pre = ''; continue; }
       if (c) return { cmd: c };
       if (!long) { dShow('d-last', '„' + r.text + '“'); return { text: r.text, alts: r.alts }; }
       return longAnswer(r.text);
     }
-    if (tries >= 1) return { cmd: 'skip' };
+    if (tries >= 1) {
+      // Dreimal in Folge gar keine Antwort: anhalten, statt die Uebung leer abzuschliessen.
+      if (++D.silent < 3) return { cmd: 'skip' };
+      await say('Ich höre gerade nichts und beende den Fahrmodus. Alles ist gespeichert, du kannst später weitermachen.');
+      return { cmd: 'stop' };
+    }
     pre = 'Ich habe nichts gehört. ';
   }
   return { cmd: 'skip' };
@@ -858,8 +939,9 @@ async function hear(cont) {
   Voice.onPartial = t => dShow('d-last', (D.acc ? D.acc + ' ' : '') + t + ' …');
   const r = await Voice.listen('', !cont);
   Voice.onPartial = null; Voice.onReady = null; $('drive').classList.remove('listen');
-  if (!D.on) return { cmd: 'stop' };
-  if (D.skipReq) { D.skipReq = false; return { cmd: 'skip' }; }
+  const text = r.kind === 'stopped' || r.kind === 'heard' ? r.text : '';
+  if (!D.on) return { cmd: 'stop', text };
+  if (D.skipReq) { D.skipReq = false; return { cmd: 'skip', text }; }
   if (r.kind === 'unavailable') { stopDrive(); toast('Spracheingabe ist auf diesem Gerät nicht verfügbar.'); return { cmd: 'stop' }; }
   return r;
 }
@@ -870,17 +952,27 @@ async function longAnswer(first) {
   const cont = !Voice.fake() || window.SK_FAKE_CONT;
   for (let i = 1; !m.end && cont && i < LONG_MAX; i++) {
     const r = await hear(true);
-    if (r.cmd === 'stop') { D.acc = ''; return r; }
+    if (r.cmd && r.text && !voiceCmd(r.text)) { m = endMark(r.text); if (m.text) parts.push(midCase(m.text)); }
+    if (r.cmd === 'stop') { D.acc = ''; return { cmd: 'stop', text: parts.join(' ') }; }
     if (r.cmd || r.kind !== 'heard') break;            // Stille oder Knopf: Antwort ist fertig
     const c = voiceCmd(r.text);
     if (c === 'skip') break;                             // "weiter" nach der Antwort = fertig
-    if (c === 'stop') { D.acc = ''; return { cmd: 'stop' }; }
-    m = endMark(r.text); if (m.text) parts.push(m.text);
+    if (c === 'stop') { D.acc = ''; return { cmd: 'stop', text: parts.join(' ') }; }
+    m = endMark(r.text); if (m.text) parts.push(midCase(m.text));
     D.acc = parts.join(' '); dShow('d-last', '„' + D.acc + '“');
   }
   D.acc = '';
   if (!parts.length) return { cmd: 'skip' };
   return { text: parts.join(' '), alts: [] };
+}
+// Ja/Nein-Rueckfrage bei Listen. Liefert true, false oder 'stop'; Unklares fragt sie einmal nach.
+async function askMore(q) {
+  for (let tries = 0; tries < 2; tries++) {
+    const r = await ask((tries ? 'Das habe ich nicht verstanden. ' : '') + q + ' Ja oder nein?');
+    if (r.cmd) return r.cmd === 'stop' ? 'stop' : false;
+    for (const t of [r.text].concat(r.alts || [])) { const y = parseYesNo(t); if (y !== null) return y; }
+  }
+  return false;
 }
 // Ein Feld per Sprache ausfuellen. Liefert 'stop', wenn der Fahrmodus enden soll.
 async function askField(e, f, path) {
@@ -889,22 +981,22 @@ async function askField(e, f, path) {
     let rows = Array.isArray(cur) ? cur : []; if (!rows.length) { rows = [{}]; setPath(e.data, path, rows); }
     let i = rows.findIndex(r => !f.sub.some(sf => hasValue(r[sf.k])));
     if (i < 0) {
-      const r = await ask('Du hast schon ' + rows.length + ' eingetragen. ' + f.more + ' Ja oder nein?');
-      if (r.cmd === 'stop') return 'stop';
-      if (r.cmd || !parseYesNo(r.text)) return;
+      const y = await askMore('Du hast schon ' + rows.length + ' eingetragen. ' + f.more);
+      if (y === 'stop') return 'stop';
+      if (!y) return;
       rows.push({}); i = rows.length - 1; save();
     }
     for (;;) {
-      if (rows.length > 1) await say('Nummer ' + (i + 1) + '.');
+      if (rows.length > 1) { await say('Nummer ' + (i + 1) + '.'); D.skipReq = false; }
       for (const sf of f.sub) if (await askField(e, sf, path + '.' + i + '.' + sf.k) === 'stop') return 'stop';
-      const r = await ask(f.more + ' Ja oder nein?');
-      if (r.cmd === 'stop') return 'stop';
-      if (r.cmd || !parseYesNo(r.text)) { const last = rows[rows.length - 1]; if (rows.length > 1 && !f.sub.some(sf => hasValue(last[sf.k]))) rows.pop(); save(); return; }
+      const y = await askMore(f.more);
+      if (y === 'stop') return 'stop';
+      if (!y) { const last = rows[rows.length - 1]; if (rows.length > 1 && !f.sub.some(sf => hasValue(last[sf.k]))) rows.pop(); save(); return; }
       rows.push({}); i = rows.length - 1; save(); refreshWizard(e);
     }
   }
-  // Schon Ausgefuelltes nicht nochmal fragen; Stress vorher/nachher immer.
-  if (hasValue(cur) && !(f.fromS0 || f.fromKey || f.k === 's0')) return;
+  // Schon Ausgefuelltes nicht nochmal fragen; Regler mit Vorgabewert (Stress, Gefuehl) immer.
+  if (hasValue(cur) && !(f.fromS0 || f.fromKey || f.def !== undefined)) return;
   let opts = null, pickList = null;
   if (f.t === 'pick') {
     pickList = (e.data[f.from] || []).filter(it => it && (it[f.field] || '').trim() && (!f.filter || f.filter(it))).map(it => it[f.field].trim());
@@ -917,7 +1009,7 @@ async function askField(e, f, path) {
   if (long && !D.hinted) { D.hinted = true; q += ' Mach ruhig Pausen. Wenn du fertig bist, sag fertig.'; }
   for (let tries = 0; tries < 2; tries++) {
     const r0 = await ask(q, long);
-    if (r0.cmd === 'stop') return 'stop';
+    if (r0.cmd === 'stop') { if (long && r0.text) { setField(e, path, appendText(cur, r0.text)); save(); refreshWizard(e); } return 'stop'; }
     if (r0.cmd) return;
     // Erst die beste Erkennung, dann die Alternativen des Dienstes probieren.
     const cands = [r0.text].concat((r0.alts || []).filter(a => a && a !== r0.text));
@@ -926,7 +1018,7 @@ async function askField(e, f, path) {
       ({ v, ok } = parseField(f, text, cur, pickList));
       if (ok) break;
     }
-    if (ok) { setPath(e.data, path, v); save(); refreshWizard(e); return; }
+    if (ok) { setField(e, path, v); save(); refreshWizard(e); return; }
     q = 'Das habe ich nicht verstanden. ' + fieldQuestion(f, f.t === 'pick' ? opts : null);
     if (f.t === 'pick') q = 'Das habe ich nicht verstanden. Sag die Nummer: ' + opts.join('. ');
   }
@@ -965,7 +1057,7 @@ async function drive(e, n) {
     const st = T.steps[i];
     dShow('d-step', T.name + ' · Schritt ' + (i + 1) + ' von ' + T.steps.length);
     dShow('d-q', st.h);
-    await say(stepSpeech(st, db.cfg.introMode));
+    await say(stepSpeech(st, db.cfg.introMode)); D.skipReq = false;   // "Weiter" hier kuerzt nur die Erklaerung ab
     for (const f of st.fields) if (await askField(e, f, f.k) === 'stop') { stopDrive(); return; }
   }
   if (!D.on) return;
@@ -1023,7 +1115,7 @@ VIEWS.inbox = () => {
 };
 
 VIEWS.hist = () => {
-  const list = db.entries.filter(e => histFilter === 'all' || e.type === histFilter).sort((a, b) => a.created < b.created ? 1 : a.created > b.created ? -1 : 0);
+  const list = db.entries.filter(e => histFilter === 'all' || e.type === histFilter).reverse().sort((a, b) => a.created < b.created ? 1 : a.created > b.created ? -1 : 0);
   let h = '<div class="chips"><button class="chip' + (histFilter === 'all' ? ' on' : '') + '" data-f="all">Alle</button>' + TYPE_KEYS.map(k => '<button class="chip' + (histFilter === k ? ' on' : '') + '" data-f="' + k + '">' + TYPES[k].short + '</button>').join('') + '</div>';
   h += '<div class="card">' + (list.length ? list.map(e => {
     const tag = e.review ? '<span class="tag ' + (e.review.happened === 'nein' ? 'good' : e.review.happened === 'ja' ? 'bad' : 'warn') + '">' + HAP_TXT[e.review.happened] + '</span>' : !e.done ? '<span class="tag warn">offen</span>' : '';
@@ -1070,12 +1162,12 @@ function voiceCard(c) {
     '<label class="f">Tempo</label><div class="chips">' + RATES.map(r => '<button class="chip' + (+c.voiceRate === r[0] ? ' on' : '') + '" data-rate="' + r[0] + '">' + r[1] + '</button>').join('') + '</div>' +
     '<button class="block" id="v-try">🔊 Probe hören</button>' +
     '<label class="f">Erklärungen im Fahrmodus</label><div class="chips">' + INTRO_MODES.map(m => '<button class="chip' + (c.introMode === m[0] ? ' on' : '') + '" data-intro="' + m[0] + '">' + m[1] + '</button>').join('') + '</div>' +
-    '<div class="small muted" style="margin-top:8px">Thorsten ist in die App eingebaut (Piper-Stimme, CC0) und spricht komplett offline. Die übrigen Stimmen kommen aus den Android-Einstellungen (System → Sprache → Text-in-Sprache).' +
+    '<div class="small muted" style="margin-top:8px">Thorsten ist in die App eingebaut (Piper-Stimme, CC0) und spricht komplett offline. Die übrigen Stimmen kommen aus den Android-Einstellungen (System → Sprache → Text-in-Sprache). ' +
     (Voice.canListen() ? (recognizerOf(c) === 'kroko' && NATIVE && NATIVE.krokoAvailable && NATIVE.krokoAvailable() ? 'Die Spracheingabe läuft eingebaut auf dem Handy, ohne Google.' : 'Die Spracheingabe nutzt den Google-Sprachdienst; offline klappt sie, wenn dort Deutsch heruntergeladen ist.') : 'Auf diesem Gerät ist keine Spracheingabe verfügbar.') + '</div></div>';
 }
 function bindVoiceCard(c) {
   if ($('v-name')) $('v-name').onchange = ev => { c.voiceName = ev.target.value; save(); Voice.apply(); tryVoice(); };
-  view.querySelectorAll('[data-rec]').forEach(b => b.onclick = () => { c.recognizer = b.dataset.rec; save(); view.querySelectorAll('[data-rec]').forEach(x => x.classList.toggle('on', x === b)); if (NATIVE && NATIVE.setRecognizer) NATIVE.setRecognizer(c.recognizer); });
+  view.querySelectorAll('[data-rec]').forEach(b => b.onclick = () => { c.recognizer = b.dataset.rec; save(); Voice.applyRecognizer(); const y = window.scrollY; render('set'); window.scrollTo(0, y); });
   view.querySelectorAll('[data-rate]').forEach(b => b.onclick = () => { c.voiceRate = +b.dataset.rate; save(); Voice.apply(); view.querySelectorAll('[data-rate]').forEach(x => x.classList.toggle('on', x === b)); tryVoice(); });
   view.querySelectorAll('[data-intro]').forEach(b => b.onclick = () => { c.introMode = b.dataset.intro; c.driveIntros = c.introMode !== 'aus'; save(); view.querySelectorAll('[data-intro]').forEach(x => x.classList.toggle('on', x === b)); });
   $('v-try').onclick = tryVoice;
@@ -1100,7 +1192,7 @@ VIEWS.set = () => {
   else VIEWS.set.tries = 0;
   $('bk').onclick = backupDialog;
   $('wipe').onclick = () => confirmDialog('Alles löschen?', 'Alle Einträge, Notizen und Einstellungen. Das lässt sich nicht rückgängig machen, außer mit einer Sicherung.', 'Alles löschen', () => {
-    const f = freshDb(); Object.keys(db).forEach(k => delete db[k]); Object.assign(db, f); save(); closeModal(); location.replace('#home');
+    const f = freshDb(); Object.keys(db).forEach(k => delete db[k]); Object.assign(db, f); save(); Voice.apply(); closeModal(); location.replace('#home');
   });
 };
 
@@ -1155,11 +1247,11 @@ function reviewDialog(e) {
     };
   });
 }
-function copyText(id, msg) {
+function copyText(id, msg, hint) {
   const ta = $(id); ta.select(); let ok = false;
   try { ok = document.execCommand('copy'); } catch (e) {}
   if (!ok && navigator.clipboard) navigator.clipboard.writeText(ta.value).then(() => { $(msg).textContent = 'Kopiert ✓'; }, () => {});
-  $(msg).textContent = ok ? 'Kopiert ✓ Jetzt im Health-OS-Chat einfügen.' : 'Bitte von Hand markieren und kopieren.';
+  $(msg).textContent = ok ? 'Kopiert ✓' + (hint ? ' ' + hint : '') : 'Bitte von Hand markieren und kopieren.';
 }
 function exportDialog() {
   let range = 'today';
@@ -1171,7 +1263,7 @@ function exportDialog() {
     const upd = () => { $('x-text').value = make(); $('x-msg').textContent = ''; };
     root.querySelectorAll('[data-r]').forEach(b => b.onclick = () => { range = b.dataset.r; root.querySelectorAll('[data-r]').forEach(c => c.classList.toggle('on', c === b)); upd(); });
     $('x-t').onchange = ev => { db.cfg.exportTitles = ev.target.checked; save(); upd(); };
-    $('x-close').onclick = closeModal; $('x-copy').onclick = () => copyText('x-text', 'x-msg');
+    $('x-close').onclick = closeModal; $('x-copy').onclick = () => copyText('x-text', 'x-msg', 'Jetzt im Health-OS-Chat einfügen.');
     upd();
   });
 }
@@ -1181,10 +1273,12 @@ function backupDialog() {
     '<textarea class="mono" id="b-text" style="margin-top:8px">' + esc(text) + '</textarea><div id="b-msg" class="small"></div>' +
     '<div class="btns"><button class="ghost" id="b-x">Schließen</button><button id="b-copy">Kopieren</button><button id="b-in">Einspielen</button></div>', () => {
     $('b-x').onclick = closeModal;
-    $('b-copy').onclick = () => copyText('b-text', 'b-msg');
+    $('b-copy').onclick = () => copyText('b-text', 'b-msg', 'Bewahre den Text an einem sicheren Ort auf.');
     $('b-in').onclick = () => {
-      try { const d = parseBackup($('b-text').value); Object.keys(db).forEach(k => delete db[k]); Object.assign(db, d); save(); closeModal(); location.replace('#home'); route(); }
-      catch (e) { $('b-msg').innerHTML = '<span class="bad">Das ist keine Sicherung dieser App.</span>'; }
+      let d; try { d = parseBackup($('b-text').value); } catch (e) { $('b-msg').innerHTML = '<span class="bad">Das ist keine Sicherung dieser App.</span>'; return; }
+      confirmDialog('Sicherung einspielen?', 'Die Sicherung enthält ' + d.entries.length + ' Einträge und ' + d.inbox.length + ' Notizen. Sie ersetzt deine jetzigen ' + db.entries.length + ' Einträge und ' + db.inbox.length + ' Notizen.', 'Ersetzen', () => {
+        Object.keys(db).forEach(k => delete db[k]); Object.assign(db, d); dataBroken = false; save(); Voice.apply(); closeModal(); location.replace('#home'); route();
+      });
     };
   });
 }
@@ -1201,7 +1295,9 @@ function route() {
   if (W.pending) { const p = W.pending; W.pending = null; history.replaceState(null, '', p); }
   closeModal();
   const parts = (location.hash || '#home').slice(1).split('/');
+  const talking = D.on || !!DIC.btn;
   if (D.on && D.id && !(parts[0] === 'e' && parts[1] === D.id)) stopDrive();
+  if (!D.on) { DIC.btn = null; Voice.stop(); }   // Diktat und Vorlesen enden mit der Seite
   if (parts[0] === 'e' || parts[0] === 'v') {
     const e = entry(parts[1]);
     if (!e) { history.replaceState(null, '', '#home'); render('home'); return; }
@@ -1210,10 +1306,25 @@ function route() {
     else renderWizard(e, Math.max(0, Math.min(TYPES[e.type].steps.length - 1, +parts[2] || 0)));
     window.scrollTo(0, 0); return;
   }
+  // Nur angetippte, leer gebliebene Uebungen nicht als "Angefangen" sammeln.
+  // Lief gerade noch eine Aufnahme, kommt ihr Text erst gleich an: dann kurz danach nochmal.
+  if (talking && !D.on) setTimeout(route, 0);
+  else if (parts[0] === 'home') { const keep = db.entries.filter(e => e.done || hasContent(e)); if (keep.length < db.entries.length) { db.entries = keep; save(); } }
   render(parts[0] || 'home');
 }
 $('back').onclick = () => history.back();
 window.addEventListener('hashchange', route);
+// Im Hintergrund bekommt die App kein Mikrofon: Der Fahrmodus wuerde nur Stille hoeren
+// und Fragen ueberspringen. Beim Zurueckkommen die Startseite auffrischen (Tag, Sorgenzeit).
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    if (Voice.fake() || (NATIVE && !(NATIVE.micReady && NATIVE.micReady()))) return;   // Google-Dialog bzw. Berechtigung offen
+    if (D.on) { D.paused = true; stopDrive(); }
+    stopDictation(); return;
+  }
+  if (D.paused) { D.paused = false; toast('Fahrmodus angehalten, weil die App im Hintergrund war. Alles ist gespeichert.', 6000); }
+  if ((location.hash || '#home') === '#home' && !D.on && !DIC.btn && $('modal').hidden && !($('qn') && $('qn').value)) { const y = window.scrollY; render('home'); window.scrollTo(0, y); }
+});
 
 // ---------------------------------------------------------------- Selbsttest
 function skTests() {
@@ -1273,6 +1384,19 @@ function skTests() {
     matchOptions('ich teste es erstmal', TYPES.fs.steps[4].fields[0].opts, TYPES.fs.steps[4].fields[0].vk, TYPES.fs.steps[4].fields[0].vorder)[0] === 1 &&
     matchOptions('Katastrophisieren und Schwarz-Weiß', DISTORT.map(d => d[1]), DISTORT_VK).join() === '0,1' && matchOptions('blabla', ZONES, zf.vk, zf.vorder).length === 0);
   t('Diktat anhängen', appendText('', 'hallo welt') === 'Hallo welt' && appendText('A.', 'b') === 'A. b' && appendText('A', 'b') === 'A, b' && appendText('A', ' ') === 'A');
+  t('Endsignal: „nicht fertig“ und „unfertig“ gehören zur Antwort', !endMark('Der Bericht ist noch nicht fertig').end && !endMark('alles unfertig').end && !endMark('Ich bin so fertig').end && endMark('Bericht schreiben, ich bin fertig').text === 'Bericht schreiben' && endMark('fertig').end);
+  t('Ja/Nein: „kein Problem“ ist ja', parseYesNo('ja kein Problem') === true && parseYesNo('warum nicht') === true && parseYesNo('kein Interesse') === false);
+  const D0 = '2026-11-25', pd = x => parseDate(x, D0);
+  t('Termine: Tageszeit, Woche, Datum, Monat', pd('heute Morgen') === D0 && pd('Montag Morgen') === '2026-11-30' && pd('morgen, Donnerstag') === '2026-11-26' && pd('nächste Woche Freitag') === '2026-12-04' && pd('heute in einer Woche') === '2026-12-02' && pd('am Wochenende') === '2026-11-28' &&
+    pd('24. Dezember') === '2026-12-24' && pd('am 15.1.') === '2027-01-15' && pd('vierundzwanzigster Dezember') === '2026-12-24' && pd('am dritten') === '2026-12-03' && pd('in einem Monat') === '2026-12-25' && pd('31. Februar') === null && parseDate('in einem Monat', '2026-01-31') === '2026-02-28');
+  const df = TYPES.fs.steps[4].fields[0], dec = x => matchOptions(x, df.opts, df.vk, df.vorder)[0];
+  t('Entscheidung: Verneinung wird nicht zu „Ich mache es“', dec('ich mache es nicht') === 3 && dec('noch nicht') === 2 && dec('ich mache es') === 0);
+  const e6 = finishEntry(newEntry('wf', 5, 'x', '2026-11-01'), 14, '2026-11-01'); e6.data.next = 'A'; e6.stepDone = '2026-11-02'; finishEntry(e6, 14, '2026-11-20'); setField(e6, 'next', 'A'); const kept = !!e6.stepDone; setField(e6, 'next', 'B');
+  t('Bearbeiten: Abschlussdatum bleibt, neuer Schritt ist offen', e6.finished === '2026-11-01' && kept && openSteps([e6]).length === 1);
+  const e7 = newEntry('fs', 5); e7.data.fears = [{}]; const leer = !hasContent(e7) && !hasContent(newEntry('tr', 3)); e7.data.fears[0].sev = 4;
+  t('hasContent: Vorgabewerte zählen nicht', leer && hasContent(e7) && hasContent(newEntry('wf', 5, 'Titel')));
+  t('Diktat: Stücke einer Aufnahme ohne Komma', appendText('A', 'b', true) === 'A b' && appendText('A.', 'B', true) === 'A. B');
+  t('normalize: fremde Kennungen und kaputte Daten', (() => { const x = normalize({ entries: [{ id: '"><b', type: 'wf', data: null }], inbox: [] }).entries[0]; return /^\w+$/.test(x.id) && !!x.data; })());
   t('Listenfelder haben eine Rückfrage für den Fahrmodus', TYPE_KEYS.every(k => TYPES[k].steps.every(st => st.fields.every(f => f.t !== 'list' || f.more))));
   console.log('Selbsttest: ' + ok + ' OK, ' + fail + ' Fehler');
   return { ok, fail };

@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.9 (code 10) – 2026-12-22
+
+Durchsicht des ganzen Codes, vor allem Sprache und Daten.
+
+- **Gesprochenes geht nicht mehr verloren:** Wer beim Diktat ■, im Fahrmodus „Weiter“ oder „Stopp“ tippt oder die Seite verlässt, behält das bis dahin Gesagte. Vorher fehlte das laufende Stück.
+- Diktat und Vorlesen enden beim Seitenwechsel (vorher blieb das Mikrofon an). Bis zu 25 statt 8 Stücke je Antwort; nach einer Denkpause geht der Satz ohne Komma und Großbuchstaben weiter.
+- **„Nicht fertig“** am Satzende beendet die Antwort nicht mehr und wird nicht abgeschnitten. **„Ich mache es nicht“** wird nicht mehr als „Ich mache es“ eingetragen. „Kein Problem“ zählt als Ja.
+- Termine: „Montag Morgen“, „heute Morgen“, „nächste Woche Freitag“, „24. Dezember“, „am fünfzehnten“, „in einem Monat“, „am Wochenende“.
+- Fahrmodus: „Weiter“ während der Erklärung überspringt nicht mehr die Frage danach. Im Gedankenprotokoll fragt er die Gefühlsstärke ab (vorher still 70 %). Nach drei Fragen ohne Antwort oder im Hintergrund hält er an, statt die Übung leer abzuschließen.
+- Daten: Bearbeiten ändert das Abschlussdatum nicht mehr (die Übung tauchte sonst im heutigen STRESS-Export auf). Ein geänderter nächster Schritt ist wieder offen. Unlesbarer Speicher wird unter `sorgenkompass.v1.defekt` aufgehoben. Einspielen fragt nach. Leere, nur angetippte Übungen verschwinden.
+- Die Meldung nach dem Kopieren der Sicherung riet, sie in den Health-OS-Chat einzufügen; korrigiert. Regler gelten auch beim Antippen ohne Bewegung. Verlauf: Neuestes zuerst, auch am selben Tag. Die Startseite frischt sich beim Zurückkommen auf.
+- Brücke: Modell wird vor dem ersten Zuhören geladen, Stopp gilt auch für gerade erst angefordertes Zuhören, Mikrofonfehler führen nicht mehr in eine Endlosschleife.
+- Selbsttest 40/40.
+
 ## 1.8 (code 9) – 2026-12-13
 
 - **Eingebaute Spracherkennung ist jetzt Standard** (Kroko, offline), wie schon in Lichtblick 1.4 und Fundus 2.4. Grund: Daniels Gerätetest 1.5 lief gut, und sie hört ohne Neustart-Lücke zwischen den Stücken einer langen Antwort weiter (gegen verschluckte Wortanfänge). Wer in den Einstellungen ausdrücklich „Google“ gewählt hat, behält das. Fehlt das Modell in der APK, nimmt die Brücke weiter Google.
@@ -18,7 +32,7 @@
 ## 1.5 (code 6) – 2026-12-02
 
 - **Eingebaute Spracherkennung (Test):** Kroko-Zipformer Deutsch, Streaming (Banafo, CC BY-SA 4.0) über sherpa-onnx 1.13.8, komplett offline. Einstellungen → Sprache → „Spracherkennung: Google (Standard) / Eingebaut, offline (Test)“. `android-src/KrokoListener.java` liefert dieselben Ereignisse wie der Google-Weg (ready, partial, heard/none); Endpunkte: 1,6 s Pause nach dem Sprechen, 6 s ohne Sprechen, höchstens 40 s. Hört ohne Anlaufzeit des Google-Dienstes zwischen den Stücken (gegen verschluckte Wortanfänge). Schreibt klein ohne Satzzeichen, Satzanfang wird großgeschrieben.
-- Modell aus `../second-brain/android-tts/asr-de` (`node toolsetch-voice.mjs` dort, SHA-256 geprüft). APK ~167 MB.
+- Modell aus `../second-brain/android-tts/asr-de` (`node tools\fetch-voice.mjs` dort, SHA-256 geprüft). APK ~167 MB.
 
 ## 1.4 (code 5) – 2026-12-02
 
@@ -31,7 +45,7 @@
   Android-Stimmen bleiben wählbar. `ThorstenVoice.java` meldet „spoken“ erst,
   wenn der Ton wirklich zu Ende ist (Abspielposition), damit der Fahrmodus das
   Mikrofon nicht zu früh öffnet. Vorladen beim Start.
-- Stimmdateien aus `../second-brain/android-tts` (dort `node toolsetch-voice.mjs`).
+- Stimmdateien aus `../second-brain/android-tts` (dort `node tools\fetch-voice.mjs`).
   APK ~96 MB, nur arm64. APKs liegen ab jetzt nicht mehr im Repo (`dist/*.apk`
   gitignored).
 
